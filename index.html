@@ -181,6 +181,14 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 /* oude iPads (iOS 12 en 13): geen gap in flexbox */
 .oud .who>*{margin:9px}.oud .top>*+*,.oud .nm>*+*{margin-left:8px}.oud .hp b+b{margin-left:3px}.oud .q>*+*{margin-top:14px}.oud .row>*,.oud .tick>*{margin:5px}.oud .dots i{margin:0 7px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.winst{display:flex;flex-wrap:wrap;justify-content:center}.winst .plus{margin:4px;font-size:22px;padding:4px 14px}.res .panel{gap:12px;padding:20px 22px}.res .mid{gap:14px}
+@media(min-aspect-ratio:1/1){.res .mid{width:min(980px,100%);grid-template-columns:34% 1fr;align-items:center}.res .big{width:100%;height:min(46vh,300px)}.full.res{padding-top:calc(var(--st) + 14px);padding-bottom:calc(var(--sb) + 14px)}.res .terug~.mid{padding-top:0}}
+@media(max-aspect-ratio:1/1){.res .big{height:min(200px,24vh)}}
+.geenhal [data-a=hal],.geenhal .hs,.geenhal .plus.sl{display:none!important}
+.code .pad{width:min(300px,100%)}.code .pad button{min-height:58px}.bol{display:flex;justify-content:center}.bol i{width:22px;height:22px;margin:0 8px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--ink)}.bol .vol{background:var(--ink)}.fout{color:var(--no);font-weight:800}
+.ok{display:flex;align-items:center}.okp{width:72px;height:72px;flex:none;margin-right:16px}.okt{flex:1;min-width:0;margin-right:14px}@media(max-width:600px){.ok{flex-wrap:wrap}.okt{margin-right:0;margin-bottom:12px;flex:1 1 60%}}
+.schf{background:none;border:0;display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;min-height:56px;padding:8px 0;font-weight:800;font-size:18px}.schf+.schf{border-top:1px solid #e6dff2}.schf small{display:block;font-weight:500;font-size:15px;color:var(--mut)}.schf i{flex:none;width:60px;height:34px;margin-left:14px;border-radius:17px;background:#cfc5e2;position:relative;transition:background .15s}.schf i:after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;transition:transform .15s}.schf.aan i{background:#1c7f44}.schf.aan i:after{transform:translateX(26px)}
+.otabs~.pg{padding-top:calc(var(--st) + 128px)}
 </style>
 </head>
 <body>
