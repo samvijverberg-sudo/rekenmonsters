@@ -230,7 +230,7 @@ const doelNu = (k, vak) => { const d = k.doelZ && k.doel && doelVan(k.doel); ret
 function metExtra(rij, past = () => true) {
   const d = doelNu(kid, kid.pad), er = new Set(rij.map(q => q.key)); let x = [];
   if (d) { const b = d.st[doelStap(kid, d)][2]; x = kies([{ g() { let q, i = 0; do q = b.g(); while (!past(q) && ++i < 60); return q; } }], 6, kid.stats).filter(q => past(q)).slice(0, 3).map(q => Object.assign(q, { doel: d.id, extra: 1 })); }
-  else { const m = kaart(kid), pool = {}; lijst(kid).forEach((l, i) => { if (m[i] && !l.boss && !l.mix && !l.src[0].tekst) for (let j = 0; j < 40; j++) { const q = l.src[0].g(), s = kid.stats[q.key]; if (s && aanDeBeurt(s) && !er.has(q.key) && past(q)) pool[q.key] = q; } }); x = shuffle(Object.keys(pool)).slice(0, 2).map(s => Object.assign(pool[s], { extra: 1 })); }
+  else { const m = kaart(kid), pool = {}; lijst(kid).forEach((l, i) => { if (m[i] && !l.boss && !l.mix && !l.src[0].tekst) for (let j = 0; j < 800; j++) { const q = l.src[0].g(), s = kid.stats[q.key]; if (s && aanDeBeurt(s) && !er.has(q.key) && past(q)) pool[q.key] = q; } }); x = shuffle(Object.keys(pool)).slice(0, 2).map(s => Object.assign(pool[s], { extra: 1 })); }
   const uit = rij.slice(0, rij.length - x.length); x.forEach((q, i) => uit.splice(Math.min(uit.length, 2 + i * 3), 0, q)); return uit;
 }
 function doelTel(goed) { // na 8 doelopgaven kijken we of het een stap moeilijker of makkelijker kan
