@@ -1,6 +1,6 @@
 // Leermonsters offline cache. Verhoog VERSION bij elke nieuwe versie van de app.
-const VERSION = "rekenmonsters-v5";
-const FILES = ["./", "index.html", "vragen.js", "lezen.js", "monsters.js", "spel.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const VERSION = "rekenmonsters-v7";
+const FILES = ["./", "index.html", "vragen.js", "lezen.js", "monsters.js", "spelletjes.js", "spel.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

@@ -22,8 +22,19 @@ const MON = [
   ["Sneeuwbol", "rond", "#e8f1fb", "#a9c0da", "#ffffff", 2, "spriet", "o", "armen"], ["Pagina", "blok", "#fff3d6", "#d3b98a", "#ffffff", 2, "", "lach", "vleugel"], ["IJsbek", "ster", "#7fd0ee", "#4a9cc0", "#eefaff", 2, "hoorn", "tanden", ""], ["Uilskuiken", "peer", "#a98a6d", "#7a5e45", "#f4e4cf", 2, "oren", "tand", "vleugel"], ["Yetietje", "spook", "#c9d6ea", "#92a5c4", "#ffffff", 1, "hoorn", "tanden", "armen"], ["Boekendraak", "peer", "#b03a5b", "#7c2140", "#ffd9a8", 3, "stekel", "tanden", "vleugel"]
 ];
 const LV = i => i + 3; // level i → monster (de eerste 3 zijn starters)
-function monster(i, goud) {
-  let [naam, lijf, c, d, buik, ogen, top, mond, x] = MON[i]; const id = "m" + ++uid, y = OOGY[lijf], t = TOPY[lijf], ink = "#2b1b4d";
+// eigen monster: per onderdeel de keuzes, met het aantal gevangen monsters dat ervoor nodig is
+const KLEUR = [["#ff8f3a", "#dd5f1b", "#ffe1a8"], ["#3fb4ee", "#2183c4", "#d5f3ff"], ["#7ccb4a", "#4c9a2c", "#ecf9c8"], ["#ff8fb1", "#d85f88", "#ffe3ec"], ["#9a6be0", "#6d42b1", "#e8dafa"], ["#ffd23f", "#d99c14", "#fff6cf"], ["#e25555", "#ae3340", "#ffe9dc"], ["#2fb8a6", "#1a8377", "#cdf5ec"], ["#4a4560", "#2c2840", "#b9f26a"], ["#e8f1fb", "#a9c0da", "#ffb3d1"]];
+const DEEL = [
+  ["Kleur", KLEUR.map((_, i) => i), [0, 0, 0, 0, 0, 0, 0, 0, 2, 6]],
+  ["Lijf", ["rond", "peer", "blok", "spook", "breed", "ster"], [0, 0, 0, 0, 0, 3]],
+  ["Ogen", [2, 1, 3], [0, 0, 0]],
+  ["Hoofd", ["", "spriet", "oren", "blad", "vin", "vlam", "steel", "hoorn", "stekel", "hoed", "gewei", "kroon"], [0, 0, 0, 0, 0, 0, 0, 1, 4, 8, 12, 18]],
+  ["Mond", ["lach", "tand", "o", "tanden"], [0, 0, 0, 0]],
+  ["Extra", ["", "armen", "vlek", "staart", "schaar", "vleugel"], [0, 0, 0, 0, 5, 10]]
+];
+const eigen = av => { const v = DEEL.map((d, i) => d[1][av[i]] == null ? d[1][0] : d[1][av[i]]); return ["Eigen monster", v[1], ...KLEUR[v[0]], v[2], v[3], v[4], v[5]]; };
+function monster(i, goud) { // i: nummer uit MON, of de keuzes van een eigen monster
+  let [naam, lijf, c, d, buik, ogen, top, mond, x] = Array.isArray(i) ? eigen(i) : MON[i]; const id = "m" + ++uid, y = OOGY[lijf], t = TOPY[lijf], ink = "#2b1b4d";
   if (goud) { c = "#ffcf33"; d = "#d08f00"; buik = "#fff5c4"; }
   const sp = f => f(1) + f(-1), s = k => `transform="translate(100 0) scale(${k} 1)"`;
   const TOP = {
