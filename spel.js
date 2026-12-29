@@ -1,8 +1,6 @@
 "use strict";
 {
 const KEY = "rekenmonsters.v1", app = document.getElementById("app"), BON = 15, PRIJS = 50;
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const dag = (d = new Date()) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const geldig = d => d && typeof d === "object" && Array.isArray(d.kids) && d.kids.every(k => k.id && k.name && R[k.r] && K[k.k] && (k.l == null || L[k.l]) && k.maps && k.caught && k.stats && (k.mon !== "av" || Array.isArray(k.av)) && (k.mon == null || k.mon === "av" || MON[k.mon]) && k.days && Array.isArray(k.bon));
 let db = { kids: [], stil: false };
 try { const d = JSON.parse(localStorage.getItem(KEY)); if (geldig(d)) db = d; } catch { }
@@ -25,6 +23,17 @@ const stem = () => { try { return spraak.getVoices().find(v => /^nl[-_]NL/i.test
 stem();
 function zegt(t, stilte) { try { spraak.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "nl-NL"; const v = stem(); if (v) u.voice = v; u.rate = .8; if (stilte) u.volume = 0; spraak.speak(u); } catch { } }
 function flitsen(w) { const e = document.getElementById("flits"); if (!e) return; clearTimeout(flitsen.t); e.textContent = w; e.classList.remove("weg"); flitsen.t = setTimeout(() => e.classList.add("weg"), 700 + w.length * 90); }
+
+/* meekijken: na elk level gaat een samenvatting naar de telefoon van de ouder, alleen als deze iPad gekoppeld is */
+const api = (m, pad, body) => { const o = { method: m, headers: { Authorization: "Bearer " + db.kop } }; if (body) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(body); } return fetch(API + pad, o); };
+function meld(k) {
+  if (!db.kop) return Promise.resolve();
+  k.vuil = Date.now(); const nr = k.vuil; save(); const days = {}; Object.keys(k.days).sort().slice(-14).forEach(d => { days[d] = k.days[d]; });
+  return api("PUT", "/stand", { id: k.id, name: k.name, r: k.r, k: k.k, l: k.l, min: k.min, pt: k.pt, gevangen: gevangen(k), mon: k.mon, av: k.av, goud: k.caught[k.mon] > 1, cats: k.cats, days, log: k.log.slice(-30) })
+    .then(a => { if (a.ok && k.vuil === nr) { k.vuil = 0; save(); } if (a.status === 401) { delete db.kop; save(); } }).catch(() => { }); // geen internet: later opnieuw
+}
+const inhalen = () => db.kids.forEach(k => { if (k.vuil && k.mon != null) meld(k); });
+addEventListener("online", inhalen);
 
 /* geluid */
 let ac;
@@ -158,6 +167,7 @@ function antwoord(a, knop) {
 }
 function einde() {
   const f = F; kid.log.push({ t: Date.now(), l: f.i === "arena" ? "Arena" : f.l, g: f.goed, n: f.n }); kid.log = kid.log.slice(-150); save();
+  const van = kid; setTimeout(() => meld(van), 0);
   const p = f.goed / f.n, st = p >= .95 ? 3 : p >= .8 ? 2 : p >= .7 ? 1 : 0, nodig = Math.ceil(f.n * .7), naam = MON[f.foe][0]; F = null;
   if (!st) {
     kid.pt += f.goed * 5; save();
@@ -203,7 +213,6 @@ function speel(id) {
 }
 
 /* ---------- kluis en monsterboek ---------- */
-const wanneer = t => new Date(t).toLocaleString("nl-NL", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 function kluis() {
   const d = vandaag(kid), open = kid.bon.filter(b => !b.op);
   show(`${kop("kaart", "Speeltijd")}<div class="pg"><h1>${kid.min} minuten gespaard</h1><p class="txtp">Vandaag verdiend: ${d.min} van maximaal ${kid.max} minuten.</p><div class="row" style="justify-content:flex-start;margin-top:18px"><button class="b" data-a="bon" ${kid.min < BON ? "disabled" : ""}>Maak een bon van ${BON} minuten</button>${kid.min < BON ? `<span class="txtp">Nog ${BON - kid.min} minuten sparen voor een bon.</span>` : ""}</div><h2>Jouw bonnen</h2>${open.length ? open.map(b => `<div class="tick"><div><b>${b.min} minuten</b><small>${esc(kid.name)}, ${wanneer(b.t)}</small></div><div class="row"><button class="b w s" data-a="stuur" data-v="${b.t}">Stuur een berichtje</button><button class="b w s" data-a="op" data-v="${b.t}">Bon gebruikt</button></div></div>`).join("") : `<p class="txtp">Je hebt nu geen bonnen. Een bon laat je zien aan je vader of moeder. Die geeft je de tijd op de iPad.</p>`}</div>`);
@@ -216,24 +225,29 @@ function dex() {
 /* ---------- voortgang ---------- */
 const optie = (van, v, f) => van.map(x => `<option value="${x}" ${x === v ? "selected" : ""}>${f(x)}</option>`).join("");
 const GR = [3, 4, 5, 6, 7, 8], velden = k => `<div class="flds"><label class="fld">Naam<input id="f-name" maxlength="20" autocomplete="off" value="${esc(k.name)}"></label>${[["r", "Rekenen"], ["k", "Klokkijken"], ["l", "Lezen"]].map(([v, n]) => `<label class="fld">${n}<select id="f-${v}">${optie(GR, k[v], x => "Groep " + x)}</select></label>`).join("")}<label class="fld">Minuten per level<select id="f-per">${optie([3, 5, 10, 15], k.per, x => x + " minuten")}</select></label><label class="fld">Maximaal per dag<select id="f-max">${optie([15, 30, 45, 60, 90, 120], k.max, x => x + " minuten")}</select></label></div>`;
-function week(k) { const r = { n: 0, ok: 0, min: 0 }; for (let i = 0; i < 7; i++) { const x = new Date(); x.setDate(x.getDate() - i); const d = k.days[dag(x)]; if (d) for (const s in r) r[s] += d[s]; } return r; }
-const VAK = [["Rekenen", c => !/^(Klok|Lezen):/.test(c)], ["Klokkijken", c => /^Klok:/.test(c)], ["Lezen", c => /^Lezen:/.test(c)]];
 function overzicht() {
   kid = null; form = null;
-  show(`${kop("start", "Voortgang")}<div class="pg"><h1>Wat leren ze?</h1>${db.kids.map((k, i) => { const w = week(k), z = Object.entries(k.cats || {}).filter(c => c[1][0] >= 5 && c[1][1] / c[1][0] < .7).map(c => c[0].replace(/^\w+: /, "")).slice(0, 3); return `<div class="box"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(k.name)}</h2><span class="txtp">${w.n ? `Afgelopen 7 dagen: ${w.n} opgaven, ${Math.round(w.ok / w.n * 100)}% meteen goed, ${w.min} minuten verdiend.` : "Nog niets geoefend deze week."}${z.length ? ` Nu lastig: ${z.join(", ")}.` : ""}</span></div><button class="b s" data-a="kind" data-v="${i}">Bekijken</button></div></div>`; }).join("")}
+  show(`${kop("start", "Voortgang")}<div class="pg"><h1>Wat leren ze?</h1>${db.kids.map((k, i) => { return `<div class="box"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">${esc(k.name)}</h2><span class="txtp">${samenvatting(k)}</span></div><button class="b s" data-a="kind" data-v="${i}">Bekijken</button></div></div>`; }).join("")}
+<h2>Meekijken op een telefoon</h2><div class="box">${db.kop ? `<p class="txtp" style="margin-bottom:12px">Deze iPad is gekoppeld. Na elk level gaan naam, niveau en resultaten naar de telefoon van je ouder.</p><button class="b w s" data-a="ontkoppel">Ontkoppelen</button>` : `<p class="txtp">Open op je eigen telefoon <b>${location.host}${location.pathname.replace(/[^/]*$/, "")}meekijken/</b> en vul hier de code in die je daar krijgt. Vanaf dan gaan de voornaam, het niveau en de resultaten naar je telefoon.</p><div class="row" style="justify-content:flex-start;margin-top:12px"><input id="f-code" class="cd" maxlength="9" autocomplete="off" autocapitalize="none" autocorrect="off" aria-label="Koppelcode"><button class="b s" data-a="koppel">Koppelen</button></div>`}</div>
 <h2>Schermtijd op de iPad</h2><div class="box"><p class="txtp">Leermonsters houdt de verdiende minuten bij, maar kan andere apps niet blokkeren. Dat doet Schermtijd van Apple: zet daar een applimiet op games en video-apps en geef extra tijd bij een bon. Controleer of Leermonsters zelf open blijft als de limiet op is.</p></div>
 <h2>Overig</h2><div class="row" style="justify-content:flex-start"><button class="b w s" data-a="geluid">Geluid: ${db.stil ? "uit" : "aan"}</button><button class="b w s" data-a="kopie">Back-up kopiëren</button><button class="b w s" data-a="terug">Back-up terugzetten</button></div><div id="bk"></div></div>`);
 }
 function kindScherm(i) {
   const k = db.kids[i]; form = { i, weg: 0 };
-  const cats = Object.entries(k.cats || {}).filter(c => c[1][0] >= 3).map(([n, [a, g]]) => [n, Math.round(g / a * 100), a]).sort((a, b) => a[1] - b[1]);
   const lastig = Object.entries(k.stats || {}).filter(([, s]) => s[2] < 0).map(([key]) => key).filter(x => /^\d+[x:+-]\d+$/.test(x)).slice(-12);
-  show(`${kop("overzicht", esc(k.name))}<div class="pg"><h1>${esc(k.name)}</h1>${cats.length ? VAK.map(([v, f]) => { const c = cats.filter(x => f(x[0])); return c.length ? `<h2>${v}</h2><div class="box">${c.map(([n, p]) => `<div class="bar ${p < 70 ? "lo" : ""}"><span>${n.replace(/^(Klok|Lezen): /, "").replace(/^./, x => x.toUpperCase())}</span><div><i style="width:${p}%"></i></div><b>${p}%</b></div>`).join("")}</div>` : ""; }).join("") + `<p class="txtp">Percentage dat meteen goed was. Rood is onder de 70%.</p>` : `<p class="txtp">Hier zie je per onderdeel wat goed gaat en wat lastig is, zodra er geoefend is.</p>`}${lastig.length ? `<p class="txtp" style="margin-top:10px">Sommen die terugkomen: ${lastig.map(x => esc(x.replace("x", " × ").replace(":", " : ").replace("+", " + ").replace("-", " − "))).join(", ")}.</p>` : ""}${k.log.length ? `<h2>Laatst gespeeld</h2><div class="box">${k.log.slice(-15).reverse().map(x => `<div class="log"><span>${esc(x.l)}<small>${wanneer(x.t)}</small></span><b>${x.g} van de ${x.n}</b></div>`).join("")}</div>` : ""}<h2>Niveau en minuten</h2><div class="box">${velden(k)}<p class="txtp" style="margin-bottom:14px">Gaat iets moeizaam, zet dat vak dan een groep lager. Monsters en minuten blijven bewaard.</p><button class="b" data-a="bewaar">Opslaan</button></div><button class="b w s" data-a="wis" style="color:var(--no)">Speler verwijderen</button></div>`);
+  show(`${kop("overzicht", esc(k.name))}<div class="pg"><h1>${esc(k.name)}</h1>${rapport(k)}${lastig.length ? `<p class="txtp" style="margin-top:10px">Sommen die terugkomen: ${lastig.map(x => esc(x.replace("x", " × ").replace(":", " : ").replace("+", " + ").replace("-", " − "))).join(", ")}.</p>` : ""}<h2>Niveau en minuten</h2><div class="box">${velden(k)}<p class="txtp" style="margin-bottom:14px">Gaat iets moeizaam, zet dat vak dan een groep lager. Monsters en minuten blijven bewaard.</p><button class="b" data-a="bewaar">Opslaan</button></div><button class="b w s" data-a="wis" style="color:var(--no)">Speler verwijderen</button></div>`);
 }
 const kopieer = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); return true; } catch { return false; } };
 
 /* ---------- knoppen ---------- */
 const doe = {
+  koppel: async (_, b) => {
+    const code = document.getElementById("f-code").value.toLowerCase().replace(/[^a-z0-9]/g, ""); if (code.length !== 8) return toast("De code heeft 8 tekens");
+    b.disabled = true;
+    try { const a = await fetch(API + "/koppel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }), d = await a.json(); if (!a.ok) { b.disabled = false; return toast(a.status === 429 ? "Even wachten en dan opnieuw" : "Deze code klopt niet of is verlopen"); } db.kop = d.schrijf; save(); await Promise.all(db.kids.filter(k => k.mon != null).map(meld)); overzicht(); toast("Gekoppeld!"); }
+    catch (e) { b.disabled = false; toast("Geen verbinding, probeer het straks opnieuw"); }
+  },
+  ontkoppel: (_, b) => { if (!b.dataset.z) { b.dataset.z = 1; b.textContent = "Echt ontkoppelen?"; return; } Promise.all(db.kids.map(k => api("DELETE", "/stand?id=" + k.id))).catch(() => { }); delete db.kop; save(); overzicht(); },
   hal, uitleg: speluitleg, "start-spel": speel,
   stopspel: (_, b) => { if (b.dataset.z) return hal(); b.dataset.z = 1; b.textContent = "Echt stoppen?"; setTimeout(() => { if (document.contains(b)) { delete b.dataset.z; b.textContent = "Stop"; } }, 2500); },
   start, kaart: kaartScherm, dex, kluis, nieuw, overzicht,
@@ -258,12 +272,12 @@ const doe = {
   stuur: async t => { const b = kid.bon.find(x => x.t == t), text = `${kid.name} heeft ${b.min} minuten speeltijd verdiend met Leermonsters (${wanneer(b.t)}).`; if (navigator.share) try { return await navigator.share({ text }); } catch (e) { if (e.name === "AbortError") return; } await kopieer(text, "Bericht gekopieerd, plak het in een berichtje") || toast("Laat de bon aan een ouder zien"); },
   op: t => { kid.bon.find(b => b.t == t).op = Date.now(); save(); kluis(); toast("Veel speelplezier!"); },
   kind: i => kindScherm(+i),
-  bewaar: () => { const g = id => document.getElementById("f-" + id).value, name = g("name").trim(); if (!name) return toast("Vul een naam in"); Object.assign(db.kids[form.i], { name, r: +g("r"), k: +g("k"), l: +g("l"), per: +g("per"), max: +g("max") }); save(); overzicht(); toast("Opgeslagen"); },
-  wis: (_, b) => { if (!form.weg++) { b.textContent = "Alles van deze speler wissen?"; return; } db.kids.splice(form.i, 1); save(); overzicht(); },
+  bewaar: () => { const g = id => document.getElementById("f-" + id).value, name = g("name").trim(); if (!name) return toast("Vul een naam in"); Object.assign(db.kids[form.i], { name, r: +g("r"), k: +g("k"), l: +g("l"), per: +g("per"), max: +g("max") }); save(); meld(db.kids[form.i]); overzicht(); toast("Opgeslagen"); },
+  wis: (_, b) => { if (!form.weg++) { b.textContent = "Alles van deze speler wissen?"; return; } if (db.kop) api("DELETE", "/stand?id=" + db.kids[form.i].id).catch(() => { }); db.kids.splice(form.i, 1); save(); overzicht(); },
   geluid: () => { db.stil = !db.stil; save(); overzicht(); },
-  kopie: async () => { const t = JSON.stringify(db); if (!await kopieer(t, "Back-up gekopieerd. Plak hem in een notitie.")) document.getElementById("bk").innerHTML = `<p class="txtp" style="margin-top:14px">Kopieer deze tekst:</p><textarea rows="5" readonly>${esc(t)}</textarea>`; },
+  kopie: async () => { const t = JSON.stringify({ ...db, kop: undefined }); if (!await kopieer(t, "Back-up gekopieerd. Plak hem in een notitie.")) document.getElementById("bk").innerHTML = `<p class="txtp" style="margin-top:14px">Kopieer deze tekst:</p><textarea rows="5" readonly>${esc(t)}</textarea>`; },
   terug: () => { document.getElementById("bk").innerHTML = `<p class="txtp" style="margin:14px 0 6px">Plak je back-up. Dit vervangt alles wat er nu op dit toestel staat.</p><textarea id="bktxt" rows="5"></textarea><button class="b s" data-a="zetterug" style="margin-top:10px">Vervang alles</button>`; },
-  zetterug: () => { try { const d = JSON.parse(document.getElementById("bktxt").value); if (!geldig(d)) throw 0; db = d; bij(); save(); overzicht(); toast("Back-up teruggezet"); } catch { toast("Dit is geen geldige back-up"); } }
+  zetterug: () => { try { const d = JSON.parse(document.getElementById("bktxt").value); if (!geldig(d)) throw 0; const kop = db.kop; db = d; if (kop) db.kop = kop; else delete db.kop; bij(); save(); overzicht(); toast("Back-up teruggezet"); } catch { toast("Dit is geen geldige back-up"); } }
 };
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) doe[b.dataset.a](b.dataset.v, b); });
 document.addEventListener("keydown", e => {
@@ -276,6 +290,6 @@ document.addEventListener("keydown", e => {
   document.body.append(t); if (t.scrollHeight !== 1) document.documentElement.classList.add("oud"); t.remove();
 }
 window.gestart = 1;
-start();
+start(); inhalen();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && /github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => { });
 }
