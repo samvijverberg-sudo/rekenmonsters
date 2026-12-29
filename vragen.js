@@ -78,6 +78,41 @@ const korting = l => ({ l, g() { const p = pick([10, 20, 25, 30, 50]), a = ri(2,
 const volgorde = l => ({ l, g() { const a = ri(2, 20), b = ri(2, 9), c = ri(2, 9), m = b * c; return ri(0, 1) || m <= a ? num(`o${a}+${b}x${c}`, "Volgorde van bewerkingen", `${a} + ${b} × ${c} =`, a + m, `Keer gaat voor plus: ${b} × ${c} = ${m}. Dan ${a} + ${m} = ${a + m}.`) : num(`o${b}x${c}-${a}`, "Volgorde van bewerkingen", `${b} × ${c} − ${a} =`, m - a, `Eerst keer: ${b} × ${c} = ${m}. Dan ${m} − ${a} = ${m - a}.`); } });
 const snelheid = l => ({ l, g() { const v = ri(3, 12) * 10, q = pick([[30, "een half uur", .5], [90, "anderhalf uur", 1.5], [120, "2 uur", 2], [180, "3 uur", 3]]); return num(`v${v}-${q[0]}`, "Snelheid", null, v * q[2], `In 1 uur ${v} km. In ${q[1]} dus ${nl(q[2])} × ${v} = ${v * q[2]} km.`, { text: `Een auto rijdt ${v} km per uur. Hoeveel km rijdt hij in ${q[1]}?` }); } });
 
+// zoals in het schoolboek: beide kanten op (4 × 7 en 7 × 4), groepen, en het ontbrekende getal
+const tafelOm = (l, ...ts) => ({ l, g() {
+  const a = ri(1, 10), b = pick(ts), s = ri(0, 4), c = `Tafel van ${b}`;
+  if (s < 3) return num(`${a}x${b}`, c, `${a} × ${b} =`, a * b, whyKeer(a, b));
+  if (s === 3) return num(`${b}x${a}`, c, `${b} × ${a} =`, a * b, `${b} × ${a} is hetzelfde als ${a} × ${b}. ${whyKeer(a, b)}`);
+  return num(`gr${a}x${b}`, c, null, a * b, `${a} groepen van ${b} is ${a} × ${b}. ${whyKeer(a, b)}`, { text: `Hoeveel is ${a} ${a === 1 ? "groep" : "groepen"} van ${b}?` });
+} });
+const welk = (l, ...ts) => ({ l, g() { const a = ri(1, 10), b = pick(ts), v = ri(0, 1), h = a === 10 ? "" : a > 5 ? ` Tip: 5 × ${b} = ${5 * b}, tel daarvandaan verder.` : ""; return num(`w${v}${a}x${b}`, "Welk getal mist (keer)", null, a, `${v ? `${b} × ${a}` : `${a} × ${b}`} = ${a * b}, dus het getal is ${a}.${h}`, { pre: v ? `${b} ×` : "", post: v ? `= ${a * b}` : `× ${b} = ${a * b}` }); } });
+const rond = l => ({ l, g() { let a, b, som; do { a = ri(11, 88); som = ri(3, 10) * 10; b = som - a; } while (b < 11 || a % 10 === 0); const e = b % 10; return num(`${a}+${b}`, "Plus tot een rond tiental", `${a} + ${b} =`, som, `Eerst de tientallen: ${a} + ${b - e} = ${a + b - e}. Dan nog ${e} erbij: ${som}.`); } });
+const maten = l => ({ l, g() {
+  const s = ri(0, 4), n = ri(1, 9), c = "Meten: m, dm en cm", tip = "1 m = 10 dm = 100 cm.";
+  if (s === 0) return num(`md${n}`, c, null, n * 10, `${tip} Dus ${n} m = ${n * 10} dm.`, { pre: `${n} m =`, post: "dm" });
+  if (s === 1) return num(`mc${n}`, c, null, n * 100, `${tip} Dus ${n} m = ${n * 100} cm.`, { pre: `${n} m =`, post: "cm" });
+  if (s === 2) return num(`dc${n}`, c, null, n * 10, `1 dm = 10 cm. Dus ${n} dm = ${n * 10} cm.`, { pre: `${n} dm =`, post: "cm" });
+  if (s === 3) { const d = ri(0, 1), x = d ? n : n * 10; return num(`m1${d}${n}`, c, null, d ? 10 - n : 100 - x, `${tip} ${x} + ${d ? 10 - n : 100 - x} = ${d ? 10 : 100}.`, { text: `Hoeveel ${d ? "dm" : "cm"} moet er nog bij om samen 1 meter te krijgen?`, pre: `${x} ${d ? "dm" : "cm"} +`, post: d ? "dm" : "cm" }); }
+  const lang = shuffle([["12 dm", 120], ["120 cm", 120], ["2 m", 200], ["40 dm", 400], ["150 cm", 150], ["11 dm", 110]])[0], kort = shuffle([["81 cm", 81], ["4 dm", 40], ["12 cm", 12], ["9 dm", 90], ["40 cm", 40], ["15 cm", 15]]).slice(0, 3);
+  return { key: "ml" + lang[0], cat: c, type: "pick", text: "Wat is langer dan 1 meter?", ans: lang[0], opts: shuffle([lang, ...kort].map(x => x[0])), why: `${tip} ${lang[0]}${/cm/.test(lang[0]) ? "" : ` = ${lang[1]} cm`}, dat is meer dan 100 cm.` };
+} });
+const rooster = (rs, k) => `<table class="tb ${k || ""}">${rs.map((x, i) => `<tr>${x.map((c, j) => i && j ? `<td>${c}</td>` : `<th>${c}</th>`).join("")}</tr>`).join("")}</table>`;
+const tabel = l => ({ l, g() {
+  const st = ri(0, 2), dg = ["ma", "di", "wo", "do", "vr"].slice(st, st + 3), vol = { ma: "maandag", di: "dinsdag", wo: "woensdag", do: "donderdag", vr: "vrijdag" }, w = pick([["ijsjes", ["aardbei", "vanille", "citroen"]], ["boeken", ["strips", "sprookjes", "dieren"]], ["ballen", ["rood", "blauw", "geel"]]]);
+  const d = w[1].map(() => dg.map(() => ri(2, 9) * 5)), i = ri(0, 2), j = ri(0, 2), k = (j + 1) % 3, kop = rooster([["", ...dg], ...w[1].map((n, y) => [n, ...d[y]])]), s = ri(0, 2), c = "Tabellen lezen", key = `tb${s}${i}${j}${d[i][j]}`;
+  const kijk = `Zoek de rij ${w[1][i]} en`;
+  if (s === 0) return num(key, c, null, d[i][j], `${kijk} ga naar de kolom ${dg[j]}. Daar staat ${d[i][j]}.`, { html: kop, text: `In een winkel worden ${w[0]} verkocht. Hoeveel van de soort ${w[1][i]} op ${vol[dg[j]]}?` });
+  if (s === 1) return num(key, c, null, d[i][j] + d[i][k], `${kijk} tel op: ${d[i][j]} + ${d[i][k]} = ${d[i][j] + d[i][k]}.`, { html: kop, text: `Hoeveel ${w[0]} van de soort ${w[1][i]} op ${vol[dg[j]]} en ${vol[dg[k]]} samen?` });
+  const t = d[0][j] + d[1][j] + d[2][j]; return num(key, c, null, t, `Tel de kolom ${dg[j]} op: ${d[0][j]} + ${d[1][j]} + ${d[2][j]} = ${t}.`, { html: kop, text: `Hoeveel ${w[0]} zijn er op ${vol[dg[j]]} in totaal verkocht?` });
+} });
+const vak = l => ({ l, g() {
+  const L4 = ["A", "B", "C", "D"], ps = shuffle(["🏠", "🌳", "⛵", "🐶", "🎁"]), hok = shuffle(Array.from({ length: 16 }, (_, i) => i)).slice(0, 5), x = hok[0] % 4, y = Math.floor(hok[0] / 4), nm = i => L4[i % 4] + (4 - Math.floor(i / 4)), ans = nm(hok[0]);
+  const rs = [0, 1, 2, 3].map(r => [4 - r, ...[0, 1, 2, 3].map(c => { const n = hok.indexOf(r * 4 + c); return n < 0 ? "" : ps[n]; })]);
+  const html = `<table class="tb plat">${rs.map(q => `<tr><th>${q[0]}</th>${q.slice(1).map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}<tr><th></th>${L4.map(c => `<th>${c}</th>`).join("")}</tr></table>`;
+  const f = [...new Set([(x + 1) % 4 + y * 4, x + (y + 1) % 4 * 4, (x + 3) % 4 + (y + 3) % 4 * 4])].map(nm);
+  return { key: `vk${ans}`, cat: "Plaats bepalen", type: "pick", text: `In welk vak staat ${ps[0]}?`, html, ans, opts: shuffle([ans, ...f]), why: `Kijk eerst naar de letter onderaan: ${ans[0]}. Dan naar het cijfer aan de zijkant: ${ans[1]}. Dus ${ans}.` };
+} });
+
 /* ---------- klok: tijd = minuten; 0 = 12 uur ---------- */
 const uurNaam = h => (h + 11) % 12 + 1;
 function zeg(t) {
@@ -132,7 +167,7 @@ const omreken = l => ({ l, g() { const h = ri(1, 4), m = pick([5, 10, 15, 20, 30
 const R = {
   3: [plus("Plus tot 10", 10), min("Min tot 10", 10), vriend("Samen 10", 10), dubbel("Dubbel en half"), plus("Plus tot 20", 20, { b: 9, over: false, lo: 11 }), min("Min tot 20", 20, { b: 9, over: false, lo: 11 }), plus("Over de 10", 20, { b: 9, over: true }), min("Terug over de 10", 19, { b: 9, over: true, lo: 11 }), sprong("Sprongen"), plus("Tientallen plus", 100, { step: 10 }), min("Tientallen min", 100, { step: 10 }), mix("Alles tot 20", plus("", 20, { b: 10 }), min("", 20, { b: 10 }))],
   4: [mix("Plus en min tot 20", plus("", 20, { b: 10 }), min("", 20, { b: 10 })), tafel("Tafels van 2 en 10", 2, 10), plus("Plus tot 100", 100, { b: 9, lo: 21 }), tafel("Tafel van 5", 5), min("Min tot 100", 100, { b: 9, lo: 21 }), tafel("Tafel van 3", 3), mix("Tientallen", plus("", 100, { step: 10 }), min("", 100, { step: 10 })), tafel("Tafel van 4", 4), plus("Grote plussommen", 100, { bmin: 11 }), min("Grote minsommen", 100, { bmin: 11 }), tafel("Tafels door elkaar", 2, 3, 4, 5, 10), deel("Delen door 2, 5, 10", 2, 5, 10)],
-  5: [tafel("Tafels 2, 5, 10", 2, 5, 10), mix("Plus en min tot 100", plus("", 100, { bmin: 5, lo: 21 }), min("", 100, { bmin: 5, lo: 21 })), tafel("Tafels 3 en 4", 3, 4), tafel("Tafel van 6", 6), deel("Delen door 2 t/m 5", 2, 3, 4, 5), tafel("Tafel van 7", 7), tafel("Tafel van 8", 8), mix("Tot 1000", plus("", 1000, { step: 10, lo: 200 }), min("", 1000, { step: 10, lo: 200 })), tafel("Tafel van 9", 9), deel("Delen door 6 t/m 9", 6, 7, 8, 9), keerTien("Keer tientallen"), tafel("Alle tafels", 2, 3, 4, 5, 6, 7, 8, 9)],
+  5: [tafelOm("Tafels 2, 5, 10", 2, 5, 10), tafelOm("Tafel van 7", 7), rond("Rond tiental maken"), welk("Welk getal mist?", 7), tafelOm("Tafels 3 en 4", 3, 4), tafelOm("Tafel van 9", 9), maten("Meter, dm en cm"), mix("Plus en min tot 100", rond(""), plus("", 100, { bmin: 11, lo: 21 }), min("", 100, { bmin: 11, lo: 21 })), tafelOm("Tafels 6 en 8", 6, 8), mix("Tabel en plattegrond", tabel(""), vak("")), deel("Deeltafels", 2, 3, 4, 5, 7, 9), mix("Alle tafels", tafelOm("", 3, 4, 6, 7, 8, 9), welk("", 3, 4, 6, 7, 8, 9))],
   6: [tafel("Alle tafels", 3, 4, 6, 7, 8, 9), deel("Deeltafels", 3, 4, 6, 7, 8, 9), mix("Tot 1000", plus("", 1000, { bmin: 21, lo: 200 }), min("", 1000, { bmin: 21, lo: 200 })), keerTien("Keer tientallen", [10, 100]), deelTien("Delen, tientallen"), keerGroot("Grote keersom", 12, 49), rest("Delen met rest"), breuk("Deel van", true), mix("Tot 10.000", plus("", 10000, { step: 50, lo: 1000 }), min("", 10000, { step: 50, lo: 1000 })), deelGroot("Grote deelsom", 11, 25), keerGroot("Nog grotere keersom", 101, 399), mix("Alles door elkaar", keerGroot("", 12, 49), deelGroot("", 11, 25), breuk("", true))],
   7: [keerGroot("Grote keersom", 21, 99), deelGroot("Grote deelsom", 12, 40), breuk("Deel van", false), komma("Kommagetal plus", "+"), nullen("Keer 10, 100, 1000"), proc("Procenten", [10, 25, 50]), komma("Kommagetal min", "-"), deelGroot("Delen in het groot", 101, 199), proc("Meer procenten", [5, 10, 20, 25, 50, 75]), kommaKeer("Keer kommagetal"), keerGroot("Dubbel grote keersom", 12, 29, 11, 19), mix("Alles door elkaar", breuk("", false), proc("", [10, 20, 25, 50]), komma("", "+"))],
   8: [mix("Kommagetallen", komma("", "+", 100), komma("", "-", 100)), breuk("Deel van", false), proc("Procenten", [5, 15, 20, 30, 40, 60, 75, 80]), volgorde("Welke som eerst?"), kommaKeer("Keer kommagetal"), korting("Korting"), keerGroot("Grote keersom", 12, 49, 11, 25), snelheid("Snelheid"), nullen("Schuiven met nullen"), deelGroot("Grote deelsom", 101, 299), mix("Procenten en korting", proc("", [15, 35, 45, 60]), korting("")), mix("Alles door elkaar", volgorde(""), kommaKeer(""), breuk("", false), korting(""))]

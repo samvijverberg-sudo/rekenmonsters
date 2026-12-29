@@ -1,4 +1,4 @@
-# Rekenmonsters
+# Leermonsters
 
 Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken en lezen, en verdien speelminuten. Werkt offline, zonder account; alles blijft op het eigen toestel.
 

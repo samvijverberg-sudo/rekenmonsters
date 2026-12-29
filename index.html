@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rekenmonsters</title>
-<meta name="claude:search" content="Rekenmonsters is een Nederlandstalig leerspel voor basisschoolkinderen van groep 3 tot en met 8. Kinderen vangen getekende monsters met rekenen, klokkijken en lezen, lopen over een kaart met zes werelden en verdienen speelminuten. Een overzicht laat zien wat elk kind oefent.">
+<title>Leermonsters</title>
+<meta name="claude:search" content="Leermonsters is een Nederlandstalig leerspel voor basisschoolkinderen van groep 3 tot en met 8. Kinderen vangen getekende monsters met rekenen, klokkijken en lezen, lopen over een kaart met zes werelden en verdienen speelminuten. Een overzicht laat zien wat elk kind oefent.">
 <meta name="description" content="Vang monsters met rekenen, klokkijken en lezen en verdien speeltijd. Werkt offline, alles blijft op je eigen toestel.">
 <meta name="theme-color" content="#2b1b4d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -107,6 +107,8 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .lees{width:min(640px,100%);background:#fdf7e6;border-radius:20px;padding:16px 20px;font-size:20px;line-height:1.55;font-weight:500}
 .lees~.opts{grid-template-columns:1fr}.lees~.opts button{min-height:50px;font-size:18px}.opts.bld button{font-size:54px;min-height:96px}em{font-style:italic}
 .log{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #e6dff2;font-size:16px}.log span:first-child{margin-right:12px}.log small{display:block;color:var(--mut);font-size:14px;font-weight:500}
+.tb{border-collapse:collapse;font-size:20px;font-variant-numeric:tabular-nums}.tb td,.tb th{border:2px solid #cfc5e2;padding:5px 14px;text-align:center}.tb th{background:var(--soft)}
+.tb.plat td{width:58px;height:50px;padding:0;font-size:30px;background:#eef8e6}.tb.plat th{border:0;background:none}
 /* pagina's */
 .pg{min-height:100vh;min-height:100dvh;background:#f6f2fd;padding:calc(var(--st) + 78px) var(--sr) calc(var(--sb) + 40px) var(--sl)}
 .pg>*{max-width:900px;margin-left:auto;margin-right:auto}
@@ -134,13 +136,13 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 </style>
 </head>
 <body>
-<main id="app"><p style="color:#fff;padding:60px 24px;text-align:center">Rekenmonsters wordt geladen…</p></main>
+<main id="app"><p style="color:#fff;padding:60px 24px;text-align:center">Leermonsters wordt geladen…</p></main>
 <script src="vragen.js"></script>
 <script src="lezen.js"></script>
 <script src="monsters.js"></script>
 <script src="spel.js"></script>
 <script>
-if (!window.gestart) document.getElementById("app").firstChild.textContent = "Deze iPad is te oud voor Rekenmonsters. Er is iOS 12 of nieuwer nodig. Kijk bij Instellingen, Algemeen, Software-update.";
+if (!window.gestart) document.getElementById("app").firstChild.textContent = "Deze iPad is te oud voor Leermonsters. Er is iOS 12 of nieuwer nodig. Kijk bij Instellingen, Algemeen, Software-update.";
 </script>
 </body>
 </html>
