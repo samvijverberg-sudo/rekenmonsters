@@ -199,7 +199,7 @@ function antwoord(a, knop) {
     if (knop) { knop.classList.add("bad"); const g = [...ant.children].find(b => b.dataset.v === q.ans); if (g) g.classList.add("good"); }
     if (q.type === "set") wijzers(el.querySelector(".clk"), q.ans);
     if (q.type !== "pick") ant.remove();
-    if (q.type === "num") document.getElementById("inp").textContent = nl(q.ans);
+    if (q.type === "num") document.getElementById("inp").innerHTML = `<s>${nl(a)}</s> <b class="juist">${nl(q.ans)}</b>`;
     const w = document.createElement("div"); w.className = "why"; w.innerHTML = `<strong>Bijna! Kijk even mee:</strong>${stem() ? `<button class="spk" data-a="uitlees" aria-label="Lees de uitleg voor">${ic("luister")}</button>` : ""}${beeldUitleg(q)}<div>${q.why}</div><button class="b" data-a="verder">${ic("verder")}Ik snap het</button>`;
     if (hulp()) zegt(uitspraak(q.why)); el.append(w); w.scrollIntoView({ block: "nearest" }); w.querySelector("[data-a=verder]").focus({ preventScroll: true });
   }
