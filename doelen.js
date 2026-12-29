@@ -20,6 +20,11 @@ const DOELEN = [
   { id: "hoor", naam: "Goed luisteren", ic: "oor", vak: "l", st: [[3, "Korte woorden", hoor("", "a")], [4, "Lijkt op elkaar", hoor("", "b")], [5, "Langere woorden", hoor("", "c")], [7, "Lastige woorden", hoor("", "d")]] },
   { id: "flits", naam: "Snel lezen", ic: "oog", vak: "l", st: [[4, "Flitswoorden", flits("", "b")], [5, "Langere woorden", flits("", "c")], [6, "Moeilijke woorden", flits("", "d")]] },
   { id: "zin", naam: "Zinnen afmaken", ic: "praat", vak: "l", st: [[3, "Korte zinnen", zin("", "a")], [5, "Langere zinnen", zin("", "b")], [6, "Want, maar of dus", zin("", "c")]] },
+  { id: "wind", naam: "Windrichtingen", ic: "wind", vak: "t", st: [[3, "Noord, oost, zuid, west", wind("", 4)], [4, "Op de plattegrond", buurt("", 1)], [5, "Acht richtingen", wind("", 8)]] },
+  { id: "prov", naam: "Provincies", ic: "kaart", vak: "t", st: [[4, "Het noorden", wie("", "provincies", "nl", PROV.noord)], [4, "Het zuiden", wie("", "provincies", "nl", PROV.zuid)], [5, "Alle twaalf", wie("", "provincies", "nl", PROV.alle)], [5, "Hoofdsteden", hoofdstad("", HOOFD.nl, "hoofdsteden van provincies")], [6, "Stad en provincie", inProv("")]] },
+  { id: "vlag", naam: "Vlaggen", ic: "vlag", vak: "t", st: [[3, "De eerste vlaggen", vlag("", "a")], [6, "Europa", vlag("", "b")], [8, "De wereld", vlag("", "c")]] },
+  { id: "euro", naam: "Europa", ic: "stad", vak: "t", st: [[6, "Landen in het westen", wie("", "landen", "eu", EU.west)], [7, "Alle landen", wie("", "landen", "eu", EU.alle)], [7, "Hoofdsteden", hoofdstad("", HOOFD.euA)], [7, "Meer hoofdsteden", hoofdstad("", HOOFD.euB)]] },
+  { id: "wereld", naam: "De wereld", ic: "wereld", vak: "t", st: [[7, "Werelddelen", inDeel("")], [8, "Hoofdsteden", hoofdstad("", HOOFD.we)]] },
   { id: "tegen", naam: "Tegenstellingen", ic: "wissel", vak: "l", st: [[4, "Gewone woorden", tegen("", "a")], [6, "Moeilijke woorden", tegen("", "b")]] }
 ];
 const doelVan = id => /^t\d+$/.test(id) && TAFELS.includes(+id.slice(1)) ? tafelDoel(+id.slice(1)) : DOELEN.find(d => d.id === id);

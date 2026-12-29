@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Leermonsters</title>
-<meta name="claude:search" content="Leermonsters is een Nederlandstalig leerspel voor basisschoolkinderen van groep 3 tot en met 8. Kinderen vangen getekende monsters met rekenen, klokkijken en lezen, lopen over een kaart met zes werelden en verdienen speelminuten. Een overzicht laat zien wat elk kind oefent.">
-<meta name="description" content="Vang monsters met rekenen, klokkijken en lezen en verdien speeltijd. Werkt offline, alles blijft op je eigen toestel.">
+<meta name="claude:search" content="Leermonsters is een Nederlandstalig leerspel voor basisschoolkinderen van groep 3 tot en met 8. Kinderen vangen getekende monsters met rekenen, klokkijken, taal en topografie, lopen over een kaart met negen werelden en verdienen speelminuten. Een overzicht laat zien wat elk kind oefent.">
+<meta name="description" content="Vang monsters met rekenen, klokkijken, taal en topografie en verdien speeltijd. Werkt offline, alles blijft op je eigen toestel.">
 <meta name="theme-color" content="#2b1b4d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -165,9 +165,11 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .txtp{font-weight:500;line-height:1.5;color:#43345f}ol.txtp{padding-left:1.3em}.txtp li{margin-bottom:8px}
 .dots{display:flex;gap:14px;height:22px}.dots i{width:20px;height:20px;border-radius:50%;background:#d9cfec}.dots i.on{background:var(--ink)}
 .toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--sb) + 24px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:12px 20px;width:max-content;max-width:90vw;text-align:center}
-@media(max-width:520px){.hp small{float:none;display:block;line-height:1.2}.tabs button{font-size:12.5px;padding:6px 1px}.top .t em{display:none}.top .t em~*{margin:0}.top .t .ic{margin:0}.top .m .ic{margin-right:.35em}.tabs .ic{display:block;margin:0 auto 2px}.nd .lv{width:38px;height:38px}.world{height:860px}.world:first-of-type{height:1000px}.top .nm span{display:none}.nd{width:100px;margin-left:-50px}.nd i{width:76px;height:76px}.bar{grid-template-columns:minmax(0,9em) 1fr 3.6em}.who button{width:145px}}
+@media(max-width:520px){.hp small{float:none;display:block;line-height:1.2}.tabs button{font-size:10.5px;padding:6px 0}.top .t em{display:none}.top .t em~*{margin:0}.top .t .ic{margin:0}.top .m .ic{margin-right:.35em}.tabs .ic{display:block;margin:0 auto 2px}.nd .lv{width:38px;height:38px}.world{height:860px}.world:first-of-type{height:1000px}.top .nm span{display:none}.nd{width:100px;margin-left:-50px}.nd i{width:76px;height:76px}.bar{grid-template-columns:minmax(0,9em) 1fr 3.6em}.who button{width:145px}}
 .sleut{display:flex;align-items:center;margin-top:12px;padding:10px 16px;border-radius:18px;background:#fff2c4;font-weight:800;line-height:1.3}.sleut .ic{width:38px;height:38px;margin-right:12px}.plus.sl{background:#fff2c4}
 .nivs{display:flex;flex-direction:column;align-items:center}.nivs>div{display:flex;align-items:center;margin-bottom:8px}.nivs>div button{width:52px;height:52px;border-radius:50%;background:var(--soft);font-size:28px;font-weight:800;line-height:1}.nivs>div button:disabled{opacity:.35}.nivs>div b{font-size:22px;margin:0 16px}.nivs small{font-size:15px;color:#43345f;font-weight:600;margin-top:6px}
+.kaart,.kaartje{background:#9ad8f0;border-radius:18px;display:block;stroke:#fff;stroke-linejoin:round}.kaart{cursor:pointer;touch-action:manipulation}.kaartje{height:150px;margin:0 auto;stroke-width:3}.ks-w{fill:#9ad8f0;stroke:none;pointer-events:none}.ks-b{fill:#e3dfec}.ks-l{fill:#f2ecd6;stroke:#c9bfa4}.ks-o{fill:#ffe08a;stroke:#8a6a1c}.kaartje .ks-goed,.kaart .ks-goed{fill:#35b566}.kaart .ks-fout{fill:#ef6a5c}.delen .ks-o{stroke:#f3cf6b}.ks-r{fill:none!important;stroke:#2378d8;stroke-linecap:round}.ks-r.dun{stroke:#7cc0e8}.ks-r.ks-goed{stroke:#1c9a50}.ks-r.ks-fout{stroke:#e0383e}.ks-p{fill:#fff;stroke:#2b1b4d}
+.kaart text{fill:#2b1b4d;stroke:#fff;paint-order:stroke;font-weight:800;text-anchor:middle;pointer-events:none}.roos{width:170px;height:170px;display:block;margin:0 auto}.dorp{height:230px;width:268px;display:block;margin:0 auto}.vraag .roos{width:96px;height:96px}.vraag .kaartje{height:112px}.vraag .dorp{height:150px;width:175px}
 /* mijn doel en wat ik al kan */
 .trap{display:flex;align-items:flex-end;width:100%;padding-top:62px;margin:0 0 6px}.trap span{position:relative;flex:1;min-width:0;margin-right:6px;border-radius:12px 12px 6px 6px;background:#dcd3ec;padding:8px 4px;text-align:center;font-weight:800;font-size:14px;line-height:1.15;overflow-wrap:anywhere}.trap .ja{background:#1c7f44;color:#fff}.trap .nu{background:var(--sun)}.trap .av{position:absolute;left:0;right:0;bottom:100%;height:58px}.trap .av svg{width:60px;height:60px}
 .dt{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}.dt button,.dt div{display:flex;align-items:center;text-align:left;background:#fff;border-radius:20px;padding:10px 14px;min-height:70px;box-shadow:0 5px 0 #cfc5e2;font-weight:800;font-size:18px;line-height:1.2}.dt div{box-shadow:none}.dt .ic{width:44px;height:44px;margin-right:12px}.dt button>span,.dt div>span{min-width:0;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}.dt small{display:block;font-size:14px;color:var(--mut);font-weight:600}.dt .on{box-shadow:0 0 0 4px var(--ink)}
@@ -186,6 +188,8 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 <div id="draai" role="alert" hidden><svg viewBox="0 0 120 120" width="170" height="170" aria-hidden="true"><g class="kantel"><rect x="32" y="16" width="56" height="88" rx="9" fill="#fff"/><rect x="38" y="25" width="44" height="66" rx="3" fill="#6fc3f0"/><circle cx="60" cy="97.5" r="3" fill="#2b1b4d"/><circle cx="60" cy="60" r="15" fill="#ffc928"/><circle cx="54" cy="57" r="2.5" fill="#2b1b4d"/><circle cx="66" cy="57" r="2.5" fill="#2b1b4d"/><path d="M53 64q7 7 14 0" fill="none" stroke="#2b1b4d" stroke-width="2.5" stroke-linecap="round"/></g></svg><b>Draai je iPad!</b></div>
 <script src="vragen.js"></script>
 <script src="lezen.js"></script>
+<script src="kaarten.js"></script>
+<script src="topo.js"></script>
 <script src="beeld.js"></script>
 <script src="monsters.js"></script>
 <script src="iconen.js"></script>

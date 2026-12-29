@@ -8,12 +8,13 @@ function week(k) { const r = { n: 0, ok: 0, min: 0 }; for (let i = 0; i < 7; i++
 // Alle vakken. Nieuw vak? Zet hier een regel bij: id (één letter), naam, plaatje, werelden (nummers uit WERELD), welke soorten opgaven erbij horen en de levels per groep.
 // Tabbladen, kaart, doelen, niveaus, arena en voortgang volgen vanzelf. Een nieuwe wereld heeft zes monsters nodig (MON), en een regel in WERELD, decor, GROND, DING, SCHAT en LAND.
 const VAKKEN = [
-  { id: "r", naam: "Rekenen", ic: "alles", w: [0, 1, 2], cat: c => !/^(Klok|Lezen):/.test(c), lv: g => vakLevels(R[g]) },
+  { id: "r", naam: "Rekenen", ic: "alles", w: [0, 1, 2], cat: c => !/^(Klok|Lezen|Topo):/.test(c), lv: g => vakLevels(R[g]) },
   { id: "k", naam: "Klokkijken", ic: "klok", w: [6, 3], cat: c => /^Klok:/.test(c), lv: g => vakLevels(K[g]) },
-  { id: "l", naam: "Taal", ic: "boek", w: [4, 5], cat: c => /^Lezen:/.test(c), lv: g => leesLevels(g) }
+  { id: "l", naam: "Taal", ic: "boek", w: [4, 5], cat: c => /^Lezen:/.test(c), lv: g => leesLevels(g) },
+  { id: "t", naam: "Topografie", ic: "wereld", w: [7, 8], cat: c => /^Topo:/.test(c), lv: g => vakLevels(TOPO[g]) }
 ];
 const vakVan = id => VAKKEN.find(v => v.id === id);
-const kortCat = n => n.replace(/^(Klok|Lezen): /, "");
+const kortCat = n => n.replace(/^(Klok|Lezen|Topo): /, "");
 function samenvatting(k) {
   const w = week(k), z = Object.entries(k.cats || {}).filter(c => c[1][0] >= 5 && c[1][1] / c[1][0] < .7).map(c => kortCat(c[0])).slice(0, 3);
   return (w.n ? `Afgelopen 7 dagen: ${w.n} opgaven, ${Math.round(w.ok / w.n * 100)}% meteen goed${w.min ? `, ${w.min} minuten iPad-tijd verdiend` : ""}.` : "Nog niets geoefend deze week.") + (z.length ? ` Nu lastig: ${esc(z.join(", "))}.` : "");

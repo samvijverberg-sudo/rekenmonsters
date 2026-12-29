@@ -73,6 +73,6 @@ function stemSpeel(rij) {
   }).catch(() => { if (beurt === stemBeurt) stemLos(rij, beurt); });
 }
 async function stemBewaar() { // rustig op de achtergrond, zodat de stem het ook zonder internet doet
-  try { const k = await caches.open(STEMKAS), al = new Set((await k.keys()).map(r => r.url.split("/").pop())); const ruim = navigator.storage && navigator.storage.estimate, max = ruim && (await navigator.storage.estimate()).quota > 2e8 ? 1e9 : 3800; let n = 0; // oude iPads geven maar ongeveer 50 MB: bewaar daar alleen de basis, die vooraan in de lijst staat
+  try { const k = await caches.open(STEMKAS), al = new Set((await k.keys()).map(r => r.url.split("/").pop())); const ruim = navigator.storage && navigator.storage.estimate, max = ruim && (await navigator.storage.estimate()).quota > 2e8 ? 1e9 : 4500; let n = 0; // oude iPads geven maar ongeveer 50 MB: bewaar daar alleen de basis, die vooraan in de lijst staat
     for (const s of STEMSET) if (n++ < max && !al.has(s + ".mp3")) await k.add(`stem/${s}.mp3`); } catch (e) { }
 }

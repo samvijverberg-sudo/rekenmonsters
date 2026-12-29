@@ -12,7 +12,7 @@ const LEER = [
   { id: "ringen", naam: "Vliegles", uitleg: "Stuur je vliegtuig voor de ring met het goede antwoord. Laat los, dan vlieg je erdoorheen!" }
 ];
 // past deze vraag in een leerspel? Alleen korte antwoorden en geen lange teksten.
-const pastLes = q => !q.lijn && q.type !== "bouw" && ( q.type === "num" || q.type === "pick" && !q.lees && !q.html && q.opts.length > 1 && q.opts.every(o => String(o).length <= 16));
+const pastLes = q => !q.lijn && q.type !== "bouw" && ( q.type === "num" || q.type === "pick" && !q.lees && !q.html && q.opts.length > 1 && q.opts.every(o => String(o).length <= (/^Topo/.test(q.cat) ? 19 : 16)));
 function keuzes(q, n) { // het goede antwoord met n - 1 andere, door elkaar
   if (q.type === "pick") return shuffle([q.ans, ...shuffle(q.opts.filter(o => o !== q.ans)).slice(0, n - 1)]);
   const a = q.ans, d = (String(Math.round(a * 1000) / 1000).split(".")[1] || "").length, e = Math.pow(10, -d), rond = a % 100 === 0 && a > 100 ? 100 : a % 10 === 0 && a > 10 ? 10 : 1, uit = [a];

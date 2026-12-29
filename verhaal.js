@@ -1,7 +1,7 @@
 "use strict";
 // Het verhaal: een storm blies alles voor het grote monsterfeest weg. In elke wereld krijg je iets terug.
-const DING = [["appel", "appels", "🍎"], ["schelp", "schelpen", "🐚"], ["lampion", "lampions", "🏮"], ["ster", "sterren", "⭐"], ["brief", "brieven", "✉️"], ["boek", "boeken", "📕"], ["klokje", "klokjes", "⏰"]];
-const SCHAT = [["de taart", "🎂"], ["de slingers", "🎀"], ["de lampjes", "💡"], ["de muziek", "🎵"], ["de uitnodigingen", "💌"], ["het feestboek", "📖"], ["de ballonnen", "🎈"]];
+const DING = [["appel", "appels", "🍎"], ["schelp", "schelpen", "🐚"], ["lampion", "lampions", "🏮"], ["ster", "sterren", "⭐"], ["brief", "brieven", "✉️"], ["boek", "boeken", "📕"], ["klokje", "klokjes", "⏰"], ["rugzak", "rugzakken", "🎒"], ["kaart", "kaarten", "🗺️"]];
+const SCHAT = [["de taart", "🎂"], ["de slingers", "🎀"], ["de lampjes", "💡"], ["de muziek", "🎵"], ["de uitnodigingen", "💌"], ["het feestboek", "📖"], ["de ballonnen", "🎈"], ["de vlaggetjes", "🚩"], ["de wereldbol", "🌍"]];
 const hoeveel = (n, d) => `${n} ${n === "1" ? d[0] : d[1]}`;
 
 const BEGIN = [
@@ -16,7 +16,9 @@ const LAND = [
   "Dit is Sterrenruim. De muziek zweeft hier rond tussen de sterren.",
   "Dit zijn de Letterduinen. De uitnodigingen liggen in het zand. Wie kan ze lezen?",
   "Dit is de Boekenberg. Hier ligt het feestboek, helemaal bovenaan!",
-  "Dit is Klokkendal. De ballonnen hangen hier aan de grote toren!"
+  "Dit is Klokkendal. De ballonnen hangen hier aan de grote toren!",
+  "Dit is Kompasbaai. De vlaggetjes dreven hier met een bootje weg. Zoek jij de weg?",
+  "Dit is Wolkenpas. De wereldbol rolde hier de berg op. Ga je mee op reis?"
 ];
 const OPDRACHT = { // M = het monster, D = de dingen van deze wereld
   plus: "Ik heb D gevonden, en jij ook. Tel ze bij elkaar op, dan mogen ze mee naar het feest!",
@@ -47,7 +49,15 @@ const OPDRACHT = { // M = het monster, D = de dingen van deze wereld
   wissel: "Ik zeg altijd het omgekeerde. Snap jij mij?",
   raadsel: "Ik heb raadsels voor het feest. Kun jij ze oplossen?",
   praat: "Er zitten gaten in de uitnodiging. Welk woord past erin?",
-  boek: "Ik heb een verhaal gevonden. Lees je het met mij?"
+  boek: "Ik heb een verhaal gevonden. Lees je het met mij?",
+  kaart: "Ik ben verdwaald! Help jij mij met de kaart?",
+  vlag: "Ik hang vlaggen op voor het feest. Weet jij van welk land ze zijn?",
+  wind: "De wind draait steeds. Naar welke kant moet ik lopen?",
+  stad: "Ik nodig monsters uit de stad uit. Weet jij waar ze wonen?",
+  water: "Ik kom met mijn bootje naar het feest. Waar vaar ik nu?",
+  wereld: "Er komen gasten van over de hele wereld. Waar komen ze vandaan?",
+  dier: "De dieren komen ook naar het feest. Waar wonen ze?",
+  berg: "Ik ben op reis geweest. Weet jij wat ik heb gezien?"
 };
 function scenes(i, l, w, nieuw) { // wat er vóór een level te zien is
   const d = DING[w], uit = nieuw ? BEGIN.slice() : [];
@@ -59,7 +69,7 @@ function scenes(i, l, w, nieuw) { // wat er vóór een level te zien is
 function slot(naam, l, w) { // na de eerste keer winnen
   if (!l.boss) return `${naam} geeft de ${DING[w][1]} terug en gaat mee naar het feest.`;
   const rij = VAKKEN.find(v => v.w.includes(w)).w, na = rij[rij.indexOf(w) + 1];
-  return na == null ? `Je hebt ${SCHAT[w][0]} terug! ${w === 5 ? "Wat een lezer ben jij!" : "Nu kan het monsterfeest beginnen!"}` : `Je hebt ${SCHAT[w][0]} terug! Op naar ${WERELD[na]}.`;
+  return na == null ? `Je hebt ${SCHAT[w][0]} terug! ${w === 5 ? "Wat een lezer ben jij!" : w === 8 ? "Jij vindt overal de weg!" : "Nu kan het monsterfeest beginnen!"}` : `Je hebt ${SCHAT[w][0]} terug! Op naar ${WERELD[na]}.`;
 }
 // zinnetje bij een kale som; plaatjes alleen bij kleine getallen
 function bijSom(q, w, plaatjes) {

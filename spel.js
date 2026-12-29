@@ -41,7 +41,7 @@ const duur = s => s < 100 ? `${s} sec` : `${Math.floor(s / 60)} min${s % 60 ? ` 
 const ik = k => k.mon === "av" ? monster(k.av) : monster(k.mon, k.caught[k.mon] > 1), gevangen = k => Object.keys(k.caught).filter(i => i > 2).length;
 const vandaag = k => zorg(k.days, dag(), { n: 0, ok: 0, min: 0 });
 const show = (h, grond) => { app.innerHTML = h; document.body.style.background = grond || ""; scrollTo(0, 0); }; // grond: kleur onder het scherm, want oude iPads laten daar soms een strook vrij
-const GROND = ["#478f3c", "#dcb562", "#5a1d33", "#8469ba", "#c98537", "#c4d9ec", "#6fa457"], LILA = "#f6f2fd", terug = (a, t = "Terug") => `<button class="b w s terug" data-a="${a}">${ic("terug")}${t}</button>`;
+const GROND = ["#478f3c", "#dcb562", "#5a1d33", "#8469ba", "#c98537", "#c4d9ec", "#6fa457", "#e4c47c", "#64ab54"], LILA = "#f6f2fd", terug = (a, t = "Terug") => `<button class="b w s terug" data-a="${a}">${ic("terug")}${t}</button>`;
 function toast(t) { const oud = document.querySelector(".toast"); if (oud) oud.remove(); const e = document.createElement("div"); e.className = "toast"; e.setAttribute("role", "status"); e.textContent = t; if (hulp() && !F) zegt(t); document.body.append(e); setTimeout(() => e.remove(), 2600); }
 
 /* voorlezen met eigen geluidsbestanden (stemspeler.js); een leeswoord zonder geluid flitst in beeld */
@@ -52,7 +52,7 @@ function flitsen(w) { const e = document.getElementById("flits"); if (!e) return
 
 /* voorleeshulp: in groep 3 leest de app opdrachten en knoppen vanzelf voor; verder alleen na een tik op de luidspreker */
 const uitspraak = t => String(t).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/×/g, " keer ").replace(/−/g, " min ").replace(/\+/g, " plus ").replace(/=/g, " is ").replace(/(\d+)\/(\d+)/g, (_, t, n) => `${t} ${{ 2: "tweede", 3: "derde", 4: "vierde", 5: "vijfde", 6: "zesde", 8: "achtste", 10: "tiende" }[n] || "gedeeld door " + n}`).replace(/\bkm\b/g, "kilometer").replace(/\bcm\b/g, "centimeter").replace(/\bdm\b/g, "decimeter").replace(/(\d|\bis|hoeveel) m\b/g, "$1 meter").replace(/kolom (ma|di|wo|do|vr)\b/g, (_, d) => "kolom " + { ma: "maandag", di: "dinsdag", wo: "woensdag", do: "donderdag", vr: "vrijdag" }[d]).replace(/(\d):(\d\d)/g, (_, u, m) => m === "00" ? u + " uur" : `${u} uur ${+m}`).replace(/(\d) : (\d)/g, "$1 gedeeld door $2").replace(/%/g, " procent").replace(/\s+/g, " ").trim();
-const hulp = () => !db.stil && kid && stem() && Math.min(kid.r, kid.k, kid.l) === 3;
+const hulp = () => !db.stil && kid && stem() && VAKKEN.some(v => kid[v.id] === 3);
 const leesVoor = t => { if (stem()) zegt(uitspraak(t)); };
 function opdracht(q) { // de vraag zelf; bij lezen nooit het woord dat het kind moet lezen
   if (/^Lezen/.test(q.cat)) return q.text || "";
@@ -166,6 +166,9 @@ function vraag() {
   } else if (q.type === "pick") {
     el.innerHTML = `${q.lees ? "" : q.hoor && !stem(q.hoor) ? `<div class="txt">Kijk goed! Welk woord zag je?</div>` : txt}${q.html || ""}${q.clock != null ? klok(q.clock) : ""}${q.digi ? `<div class="digi">${q.digi}</div>` : ""}${q.lees ? `<div class="lees">${q.lees}</div>${txt}` : ""}${q.plaat ? `<div class="plaat">${q.plaat}</div>` : ""}${q.groot ? `<div class="word">${q.groot}</div>` : ""}${q.zin ? `<div class="zin">${q.zin}</div>` : ""}${q.hoor && stem(q.hoor) ? `<button class="b" data-a="nogeens">${ic("luister")}Luister nog eens</button>` : q.flits || q.hoor ? `<div class="word" id="flits"></div><button class="b w s" data-a="nogeens">${ic("oog")}Nog een keer kijken</button>` : ""}<div class="opts ${q.beeld ? "bld" : ""}" id="ant">${q.opts.map(o => `<button data-a="kies" data-v="${esc(o)}">${o}</button>`).join("")}</div>`;
     if (q.hoor && stem(q.hoor)) zegWoord(q.hoor); else if (q.flits || q.hoor) flitsen(q.flits || q.hoor);
+  } else if (q.type === "kaart") {
+    const B = el.clientWidth || innerWidth, breed = B < innerWidth * .8;
+    el.innerHTML = `${txt}${kaartGroot(q, B - 36, innerHeight * (breed ? .74 : .46))}`; const svg = el.querySelector(".kaart"); kaartTik(svg, q, a => antwoord(a));
   } else {
     F.t = q.start;
     el.innerHTML = `${bal}${txt}${klok(F.t)}<div class="row" id="ant"><button class="b w s" data-a="draai" data-v="60">+ 1 uur</button><button class="b w s" data-a="draai" data-v="${q.step}">+ ${q.step} min</button><button class="b" data-a="ok">${ic("gooi")}Gooi!</button></div>`;
@@ -211,6 +214,7 @@ function antwoord(a, knop) {
   if (!q.weer) { // alleen de eerste poging telt
     telMee(q, goed); F.bezig = 1; if (goed) F.goed++;
   }
+  if (q.type === "kaart") { const s = app.querySelector(".kaart"); kaartToon(s, q, a); if (!goed && innerHeight < 900) { s.setAttribute("width", s.getAttribute("width") * .72); s.setAttribute("height", s.getAttribute("height") * .72); } }
   F.rij.shift();
   const foe = app.querySelector(".foe"), mij = F;
   if (goed) {
@@ -229,7 +233,7 @@ function antwoord(a, knop) {
     const ant = document.getElementById("ant"), el = document.getElementById("q");
     if (knop) { knop.classList.add("bad"); const g = [...ant.children].find(b => b.dataset.v === q.ans); if (g) g.classList.add("good"); }
     if (q.type === "set") wijzers(el.querySelector(".clk"), q.ans);
-    if (q.type !== "pick") ant.remove();
+    if (q.type !== "pick" && ant) ant.remove();
     if (q.type === "num") document.getElementById("inp").innerHTML = `<s>${nl(a)}</s> <b class="juist">${nl(q.ans)}</b>`;
     const w = document.createElement("div"); w.className = "why"; w.innerHTML = `<strong>Bijna! Kijk even mee:</strong>${stem() ? `<button class="spk" data-a="uitlees" aria-label="Lees de uitleg voor">${ic("luister")}</button>` : ""}${beeldUitleg(q)}<div>${q.why}</div><button class="b" data-a="verder">${ic("verder")}Ik snap het</button>`;
     if (hulp()) zegt(uitspraak(q.why)); el.append(w); w.scrollIntoView({ block: "nearest" }); w.querySelector("[data-a=verder]").focus({ preventScroll: true });
@@ -437,7 +441,7 @@ const doe = {
   lees: () => { const q = F.q; leesVoor(opdracht(q) + (q.type === "pick" && !/^Lezen/.test(q.cat) ? ". " + q.opts.join(". ") : "")); }, uitlees: () => leesVoor(F.q.why), leesdit: (_, b) => leesVoor(b.parentNode.querySelector("p").textContent),
   nogeens: () => { if (F.wacht) return; if (F.q.hoor && stem(F.q.hoor)) zegWoord(F.q.hoor); else flitsen(F.q.hoor || F.q.flits); },
   groep: (v, b) => { form.groep = +v; app.querySelectorAll(".kz button").forEach(x => x.classList.toggle("on", x === b)); },
-  maak: () => { const name = document.getElementById("f-name").value.trim(), g = form.groep; if (!name) return toast("Vul je naam in"); if (!g) return toast("Kies je groep"); if (form.k) { const k = form.k; k.name = name; k.r = k.k = k.l = g; save(); kid = k; return kaartScherm(); } db.kids.push({ id: Date.now().toString(36), name, r: g, k: g, l: g, per: 0, max: 45, pad: "r", mon: null, caught: {}, maps: {}, stats: {}, cats: {}, days: {}, bon: [], log: [], min: 0, pt: 50, tot: 0, hi: {}, sl: 0, niv: {}, sec: 0, win: WINST }); save(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); kid = db.kids[db.kids.length - 1]; maker.av = null; kaartScherm(); },
+  maak: () => { const name = document.getElementById("f-name").value.trim(), g = form.groep; if (!name) return toast("Vul je naam in"); if (!g) return toast("Kies je groep"); if (form.k) { const k = form.k; k.name = name; VAKKEN.forEach(v => { k[v.id] = g; }); save(); kid = k; return kaartScherm(); } db.kids.push({ id: Date.now().toString(36), name, r: g, k: g, l: g, per: 0, max: 45, pad: "r", mon: null, caught: {}, maps: {}, stats: {}, cats: {}, days: {}, bon: [], log: [], min: 0, pt: 50, tot: 0, hi: {}, sl: 0, niv: {}, sec: 0, win: WINST }); VAKKEN.forEach(v => { db.kids[db.kids.length - 1][v.id] = g; }); save(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); kid = db.kids[db.kids.length - 1]; maker.av = null; kaartScherm(); },
   speel: i => { kid = db.kids[i]; maker.av = null; kaartScherm(); },
   "maker-terug": () => { if (kid.mon == null) { const k = kid; kid = null; nieuw(k); } else { maker.av = null; dex(); } },
   maker: () => { maker.av = null; maker(); }, deel: v => maker(+v),
