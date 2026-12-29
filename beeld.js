@@ -18,8 +18,8 @@ function beeldUitleg(q) {
   let m; const k = q.key, i = s => Number(s);
   if (m = /^(\d+)\+(\d+)$/.exec(k)) { let a = i(m[1]), b = i(m[2]); if (b > a && b < 1000 && q.cat !== "Plus tot een rond tiental") [a, b] = [b, a]; if (a + b > 1000) return ""; return getallenlijn(a, sprongen(a, b, 1)); }
   if (m = /^(\d+)-(\d+)$/.exec(k)) return i(m[1]) > 1000 || m[1] === m[2] && i(m[1]) > 20 ? "" : getallenlijn(i(m[1]), sprongen(i(m[1]), i(m[2]), -1));
-  if ((m = /^(?:gr|w[01])?(\d+)x(\d+)$/.exec(k)) && i(m[1]) <= 10 && i(m[2]) <= 10) return rijtjes(i(m[1]), i(m[2]));
-  if ((m = /^(\d+):(\d+)$/.exec(k)) && i(m[2]) <= 10 && i(m[1]) / i(m[2]) <= 10) return rijtjes(i(m[1]) / i(m[2]), i(m[2]));
+  if ((m = /^(?:gr|w[01])?(\d+)x(\d+)$/.exec(k)) && i(m[1]) <= 12 && i(m[2]) <= 12) return rijtjes(i(m[1]), i(m[2]));
+  if ((m = /^(\d+):(\d+)$/.exec(k)) && i(m[2]) <= 12 && i(m[1]) / i(m[2]) <= 10) return rijtjes(i(m[1]) / i(m[2]), i(m[2]));
   if ((m = /^v(\d+)-(\d+)$/.exec(k)) && i(m[1]) <= 20) { const t = i(m[1]), a = i(m[2]); return prent(260, Math.ceil(t / 5) * 40 + 8, [...Array(t)].map((_, j) => `<circle cx="${j % 5 * 44 + 42}" cy="${Math.floor(j / 5) * 40 + 24}" r="16" fill="${j < a ? BLAUW : ORANJE}"/>`).join(""), `${a} en ${t - a} is samen ${t}`); }
   if (m = /^([dh])(\d+)$/.exec(k)) { const a = m[1] === "h" ? i(m[2]) / 2 : i(m[2]); return a <= 10 ? prent(a * 30 + 30, 74, [0, 1].map(r => [...Array(a)].map((_, j) => `<circle cx="${j * 30 + 30}" cy="${r * 34 + 20}" r="12" fill="${r ? ORANJE : BLAUW}"/>`).join("")).join(""), `twee keer ${a}`) : ""; }
   if (m = /^b(\d+)\/(\d+)-(\d+)$/.exec(k)) { const t = i(m[1]), n = i(m[2]), d = i(m[3]) / n, w = 480 / n; return prent(500, 76, [...Array(n)].map((_, j) => `<rect x="${10 + j * w}" y="8" width="${w}" height="58" fill="${j < t ? BLAUW : "#fff"}" stroke="${INKT}" stroke-width="4"/><text x="${10 + (j + .5) * w}" y="46" text-anchor="middle" font-size="24" fill="${j < t ? "#fff" : INKT}">${d}</text>`).join(""), `${t} van de ${n} stukken`); }

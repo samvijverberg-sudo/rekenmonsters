@@ -31,7 +31,7 @@ function whyKeer(a, b) {
   return { 1: `1 keer ${b} is gewoon ${b}.`, 2: `2 × ${b} is het dubbele van ${b}: ${r}.`, 3: `2 × ${b} = ${2 * b}. Nog één ${b} erbij: ${r}.`,
     4: `Dubbel en nog eens dubbel: 2 × ${b} = ${2 * b}, en 2 × ${2 * b} = ${r}.`, 5: `10 × ${b} = ${10 * b}. 5 × ${b} is daar de helft van: ${r}.`,
     6: `5 × ${b} = ${5 * b}. Nog één ${b} erbij: ${r}.`, 7: `5 × ${b} = ${5 * b} en 2 × ${b} = ${2 * b}. Samen ${r}.`,
-    8: `10 × ${b} = ${10 * b}. Haal er 2 × ${b} = ${2 * b} af: ${r}.`, 9: `10 × ${b} = ${10 * b}. Haal er één ${b} af: ${r}.`, 10: `Bij keer 10 komt er een nul achter: ${r}.` }[a] || z + ".";
+    8: `10 × ${b} = ${10 * b}. Haal er 2 × ${b} = ${2 * b} af: ${r}.`, 9: `10 × ${b} = ${10 * b}. Haal er één ${b} af: ${r}.`, 10: `Bij keer 10 komt er een nul achter: ${r}.`, 11: `10 × ${b} = ${10 * b}. Nog één ${b} erbij: ${r}.`, 12: `10 × ${b} = ${10 * b} en 2 × ${b} = ${2 * b}. Samen ${r}.` }[a] || z + ".";
 }
 // over: true = over het tiental heen, false = juist niet, weglaten = maakt niet uit
 const plus = (l, max, o = {}) => ({ l, g() {

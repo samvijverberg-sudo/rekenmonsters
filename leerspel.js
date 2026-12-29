@@ -18,6 +18,7 @@ function keuzes(q, n) { // het goede antwoord met n - 1 andere, door elkaar
   const a = q.ans, d = (String(Math.round(a * 1000) / 1000).split(".")[1] || "").length, e = Math.pow(10, -d), rond = a % 100 === 0 && a > 100 ? 100 : a % 10 === 0 && a > 10 ? 10 : 1, uit = [a];
   const stap = shuffle([1, -1, 2, -2, 10, -10].map(x => x * (rond > 1 && Math.abs(x) > 9 ? rond / 2 : rond) * e));
   if (a >= 12 && a < 100 && !d) { const om = a % 10 * 10 + Math.floor(a / 10); if (om !== a && om > 9) stap.unshift(om - a); }
+  const kt = /^(\d+)x(\d+)$/.exec(q.key); if (kt) stap.unshift(...shuffle([+kt[1], -kt[1], +kt[2], -kt[2]]).slice(0, 2)); // een keer te veel of te weinig is de echte vergissing
   for (const s of stap.concat([3 * e, 4 * e, 5 * e])) { const x = Math.round((a + s) * 1000) / 1000; if (uit.length < n && x >= 0 && !uit.includes(x)) uit.push(x); }
   return shuffle(uit).map(nl);
 }

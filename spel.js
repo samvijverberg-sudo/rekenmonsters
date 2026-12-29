@@ -10,7 +10,13 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catc
 let kid = null, F = null, form = null;
 const zorg = (o, k, v) => o[k] || (o[k] = v);
 const kaart = (k, pad = k.pad) => zorg(k.maps, pad === "l" ? `L${k.l}` : `${k.r}-${k.k}`, {});
-const lijst = (k, pad = k.pad) => pad === "l" ? leesLevels(k.l) : levels(k.r, k.k);
+const LV = {}; // de levels per groep; twee per wereld speel je als leerspel
+const lijst = (k, pad = k.pad) => { const s = pad === "l" ? "L" + k.l : k.r + "-" + k.k; return LV[s] || (LV[s] = metSpel(pad === "l" ? leesLevels(k.l) : levels(k.r, k.k), pad)); };
+function metSpel(lv, pad) {
+  const rond = LEER.filter(x => !x.pad).map(x => x.id); let nr = 0;
+  for (let w = 0; w < lv.length / 6; w++) { let n = 0; for (const j of pad === "l" ? [1, 3, 2, 4] : [2, 1, 4, 3]) { const l = lv[w * 6 + j]; if (n > 1 || l.src[0].tekst) continue; let ok = 0; for (let i = 0; i < 40; i++) if (pastLes(l.src[0].g())) ok++; if (ok > 36) { l.spel = pad === "l" && /klank/.test(l.l) ? "bouw" : rond[nr++ % rond.length]; n++; } } }
+  return lv;
+}
 const DPAK = DEEL.length - 1; // laatste tabblad: kostuums, op punten
 function verdien(n) { // punten erbij; geeft tekst over een nieuw of het volgende kostuum
   const d = DEEL[DPAK][2], voor = kid.tot; kid.pt += n; kid.tot += n;
@@ -88,15 +94,16 @@ function kaartScherm() {
   vanaf = "kaart";
   const lv = lijst(kid), m = kaart(kid), nu = lv.findIndex((_, i) => !m[i]);
   const X = [22, 54, 80, 66, 34, 60], Y = [13, 23, 37, 53, 64, 82];
-  show(`<header class="top"><button class="t" data-a="start" aria-label="Terug">${ic("terug")}<em>Terug</em></button><button class="nm" data-a="start" aria-label="Andere speler">${ik(kid)}<span>${esc(kid.name)}</span></button><button class="t" data-a="dex" aria-label="Monsters">${ic("monsters")}<em>Monsters</em></button><button class="t" data-a="oefen" aria-label="Arena">${ic("arena")}<em>Arena</em></button><button class="t m" data-a="hal" aria-label="Speelhal: ${duur(kid.sec)}">${ic("tijd")}${duur(kid.sec)}</button></header><nav class="tabs"><button data-a="pad" data-v="r" class="${kid.pad === "r" ? "on" : ""}">${ic("rekenen")}<span>Rekenen en klok</span></button><button data-a="pad" data-v="l" class="${kid.pad === "l" ? "on" : ""}">${ic("boek")}<span>Lezen</span></button><button data-a="hal">${ic("speelhal")}<span>Speelhal</span></button></nav>` + (kid.pad === "l" ? WERELD.slice(4) : WERELD.slice(0, 4)).map((n, w) => `<section class="world">${decor(w + (kid.pad === "l" ? 4 : 0))}<div class="trail"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${X.map((x, i) => `${x} ${Y[i]}`).join("L")}" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="1 17" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${lv.slice(w * 6, w * 6 + 6).map((l, j) => { const i = w * 6 + j, open = nu < 0 || i <= nu, c = kid.caught[mon(i)]; return `<button class="nd ${l.boss ? "boss" : ""} ${open ? "" : "lock"} ${i === nu ? "now" : ""} ${c ? "" : "new"}" style="left:${X[j]}%;top:${Y[j]}%" data-a="level" data-v="${i}" ${open ? "" : 'aria-disabled="true"'}><i>${monster(mon(i), c > 1)}</i>${ic(levelIcoon(l, kid.pad), "lv")}${m[i] ? sterren(m[i]) : ""}<span>${l.boss ? "Baas: " + MON[mon(i)][0] : l.l}</span></button>`; }).join("")}</div><h2>${n}</h2></section>`).join(""), GROND[kid.pad === "l" ? 5 : 3]);
+  show(`<header class="top"><button class="t" data-a="start" aria-label="Terug">${ic("terug")}<em>Terug</em></button><button class="nm" data-a="start" aria-label="Andere speler">${ik(kid)}<span>${esc(kid.name)}</span></button><button class="t" data-a="dex" aria-label="Monsters">${ic("monsters")}<em>Monsters</em></button><button class="t" data-a="oefen" aria-label="Arena">${ic("arena")}<em>Arena</em></button><button class="t m" data-a="hal" aria-label="Speelhal: ${duur(kid.sec)}">${ic("tijd")}${duur(kid.sec)}</button></header><nav class="tabs"><button data-a="pad" data-v="r" class="${kid.pad === "r" ? "on" : ""}">${ic("rekenen")}<span>Rekenen en klok</span></button><button data-a="pad" data-v="l" class="${kid.pad === "l" ? "on" : ""}">${ic("boek")}<span>Lezen</span></button><button data-a="leerhal">${ic("leerspel")}<span>Mijn doel</span></button><button data-a="hal">${ic("speelhal")}<span>Speelhal</span></button></nav>` + (kid.pad === "l" ? WERELD.slice(4) : WERELD.slice(0, 4)).map((n, w) => `<section class="world">${decor(w + (kid.pad === "l" ? 4 : 0))}<div class="trail"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${X.map((x, i) => `${x} ${Y[i]}`).join("L")}" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="1 17" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${lv.slice(w * 6, w * 6 + 6).map((l, j) => { const i = w * 6 + j, open = nu < 0 || i <= nu, c = kid.caught[mon(i)]; return `<button class="nd ${l.boss ? "boss" : ""} ${open ? "" : "lock"} ${i === nu ? "now" : ""} ${c ? "" : "new"}" style="left:${X[j]}%;top:${Y[j]}%" data-a="level" data-v="${i}" ${open ? "" : 'aria-disabled="true"'}><i>${monster(mon(i), c > 1)}</i>${ic(levelIcoon(l, kid.pad), "lv")}${l.spel ? ic("speelhal", "sp") : ""}${m[i] ? sterren(m[i]) : ""}<span>${l.boss ? "Baas: " + MON[mon(i)][0] : l.l}</span></button>`; }).join("")}</div><h2>${n}</h2></section>`).join(""), GROND[kid.pad === "l" ? 5 : 3]);
   if (dagKan()) app.insertAdjacentHTML("beforeend", `<button class="dagk" data-a="dag">${SCHATKIST}<span><b>Schat van vandaag</b><small>10 opgaven door elkaar</small></span></button>`);
-  app.insertAdjacentHTML("beforeend", `<button class="dagk rechts" data-a="leerhal">${ic("leerspel")}<span><b>Leerspellen</b><small>${kid.pad === "l" ? "Lezen met een spel" : "Rekenen met een spel"}</small></span></button>`);
+  if (nu < 0 && kid[kid.pad] < 8) app.insertAdjacentHTML("beforeend", `<button class="dagk rechts" data-a="hoger">${ic("baas")}<span><b>Nieuwe levels</b><small>Een stap moeilijker: groep ${kid[kid.pad] + 1}</small></span></button>`);
   const e = app.querySelector(".now"); if (e && nu > 2) e.scrollIntoView({ block: "center" });
 }
 
 /* ---------- verhaal vooraf ---------- */
 let film = null;
 function vooraf(i) { // één keer per level, tot je het gehaald hebt
+  if (kaart(kid)[i] === 3) return kenIk(i);
   const l = lijst(kid)[i], sleutel = kid.pad + kid[kid.pad] + "-" + i, gezien = zorg(kid, "gezien", {});
   if (gezien[sleutel] || kaart(kid)[i]) return begin(i);
   film = { i, sleutel, w: wereld(i), nr: 0, foe: mon(i), rij: scenes(i, l, wereld(i), !gezien.start) }; film.rij.forEach(x => { if (x.wie === "foe") x.t = `Hoi, ik ben ${MON[film.foe][0]}! ${x.t.replace(/^Ha! /, "")}`; }); scene();
@@ -107,10 +114,21 @@ function scene() {
   if (hulp()) zegt(s.t); else toon([[420, 0, .1], [560, .09, .14]]);
 }
 
+function kenIk(i) { // drie sterren: liever iets nieuws, of hetzelfde maar lastiger
+  const nu = lijst(kid).findIndex((_, j) => !kaart(kid)[j]), t = "Dit kan je al heel goed! Zullen we iets nieuws leren?";
+  show(`<div class="full res">${decor(wereld(i))}${terug("kaart")}<div class="mid"><div class="big">${monster(mon(i), kid.caught[mon(i)] > 1)}</div><div class="panel"><h1>Dit kan je al!</h1>${sterren(3)}<p>${t}</p><div class="row"><button class="b" ${nu < 0 ? `data-a="leerhal"` : `data-a="level" data-v="${nu}"`}>${ic("verder")}Iets nieuws</button><button class="b w" data-a="lastig" data-v="${i}">${ic("baas")}Extra lastig</button></div><p>Extra lastig geeft dubbele punten.</p><button class="b w s" data-a="weer" data-v="${i}">${ic("nog")}Gewoon nog eens</button></div></div></div>`, GROND[wereld(i)]);
+  if (hulp()) zegt(t);
+}
+function lastiger(i) { // de volgende stappen van hetzelfde onderdeel, door elkaar
+  const lv = lijst(kid), klok = l => /^Klok/.test(l.src[0].g().cat), k = klok(lv[i]), z = lv.filter((l, j) => j !== i && !l.boss && !l.src[0].tekst && klok(l) === k), na = z.filter(l => lv.indexOf(l) > i).slice(0, 2);
+  return (na.length ? na : z.slice(-3)).map(l => l.src[0]);
+}
+
 /* ---------- gevecht ---------- */
-function begin(i) {
+function begin(i, hard) {
   zegt(" ", true); // iOS staat voorlezen pas toe na een tik
   const lv = lijst(kid);
+  if (i !== "arena" && lv[i].spel && !hard) { LVNU = +i; return kid.hi[lv[i].spel] ? lesStart(lv[i].spel + "-lv") : lesUitleg(lv[i].spel, "lv"); }
   if (i === "arena") {
     const klaar = [].concat(...["r", "l"].map(p => lijst(kid, p).filter((l, j) => kaart(kid, p)[j] && !l.boss).map(l => l.src[0])));
     if (klaar.length < 3) return toast("De arena gaat open als je 3 monsters hebt gevangen");
@@ -119,7 +137,7 @@ function begin(i) {
     // zwakste onderdelen eerst
     const zwak = klaar.map(s => { const q = s.g(), c = (kid.cats || {})[q.cat]; return { s, w: (c && c[0] > 4 ? c[1] / c[0] : .6) + Math.random() * .3 }; }).sort((a, b) => a.w - b.w).slice(0, 5).map(x => x.s);
     F.src = zwak;
-  } else { const l = lv[i]; F = { i, src: l.src, n: l.n, foe: mon(i), boss: l.boss, l: l.boss ? `Baas ${MON[mon(i)][0]}` : l.l }; }
+  } else { const l = lv[i]; F = { i, src: l.src, n: l.n, foe: mon(i), boss: l.boss, l: l.boss ? `Baas ${MON[mon(i)][0]}` : l.l }; if (hard) { F.src = lastiger(i); F.l += " (extra lastig)"; F.hard = 1; } }
   F.rij = kies(F.src, F.n, kid.stats); F.hp = F.n; F.goed = 0; F.reeks = 0;
   const w = F.w = i === "arena" ? ri(0, 5) : wereld(i);
   show(`<div class="fight"><div class="arena">${decor(w)}<button class="x" data-a="stop">${ic("terug")}<span>Terug</span></button><div class="hp"><span>Vang ${MON[F.foe][0]}!</span><small id="nogte">Nog ${F.n} goed</small><div>${"<b class='on'></b>".repeat(F.n)}</div></div><div class="foe">${monster(F.foe, i === "arena")}</div><div class="me">${ik(kid)}</div><div class="orb">${DING[w][2]}</div></div><div class="q" id="q"></div></div>`);
@@ -172,6 +190,7 @@ function sleep(svg, step) {
 function telMee(q, goed) { // voortgang bijhouden; alleen voor de eerste poging
   const s = zorg(kid.stats, q.key, [0, 0, 0]); s[0]++; if (goed) s[1]++; s[2] = goed ? Math.min(5, Math.max(0, s[2]) + 1) : -1; onthoud(s, goed);
   const c = zorg(zorg(kid, "cats", {}), q.cat, [0, 0]); c[0]++; if (goed) c[1]++;
+  const rc = zorg(kid, "rc", {}); rc[q.cat] = ((rc[q.cat] || "") + (goed ? 1 : 0)).slice(-10); // de laatste tien keer, voor "Dit kan ik al"
   const d = vandaag(kid); d.n++; if (goed) d.ok++; save();
 }
 function antwoord(a, knop) {
@@ -214,10 +233,10 @@ function einde() {
     return show(`<div class="full res">${decor(f.w)}${terug("kaart")}<div class="mid"><div class="big dark">${monster(f.foe)}</div><div class="panel"><h1>${naam} ontsnapte!</h1><p>Je had er ${f.goed} van de ${f.n} meteen goed. Bij ${nodig} vang je hem. Je weet nu al hoe de lastige moeten!</p><div class="plus pt">+ ${f.goed * 5} punten</div>${pak ? `<p>${pak}</p>` : ""}<div class="row"><button class="b" data-a="level" data-v="${f.i}">Nog een keer</button><button class="b w" data-a="kaart">Naar de kaart</button></div></div></div></div>`, GROND[f.w]);
   }
   const m = kaart(kid), eerste = f.i === "arena" || !m[f.i], d = vandaag(kid);
-  const punten = f.goed * 10 + st * 10; kid.sec += kid.win;
+  const punten = (f.goed * 10 + st * 10) * (f.hard ? 2 : 1); kid.sec += kid.win;
   let extra = ""; const voor = gevangen(kid);
   if (f.i === "arena") { if (kid.caught[f.foe] < 2) { kid.caught[f.foe] = 2; extra = `${naam} is nu een gouden monster!`; } }
-  else { if (!kid.caught[f.foe]) kid.caught[f.foe] = 1; else if (eerste) { kid.caught[f.foe] = 2; extra = `${naam} is nu een gouden monster!`; } m[f.i] = Math.max(m[f.i] || 0, st); }
+  else { if (!kid.caught[f.foe]) kid.caught[f.foe] = 1; else if (eerste) { kid.caught[f.foe] = 2; extra = `${naam} is nu een gouden monster!`; } if (!f.hard) m[f.i] = Math.max(m[f.i] || 0, st); }
   const vrij = gevangen(kid); if (vrij > voor) HAL.filter(x => x.nodig === vrij).forEach(x => { extra += `${extra ? "<br>" : ""}Cadeau! ${x.naam} staat nu open in de Speelhal!`; });
   if (vrij > voor && DEEL.some(d => d[2].includes(vrij))) extra += `${extra ? "<br>" : ""}Nieuw onderdeel voor je eigen monster!`;
   const pak = verdien(punten); if (pak) extra += `${extra ? "<br>" : ""}${pak}`;
@@ -251,9 +270,26 @@ function hal() {
   const n = gevangen(kid);
   show(`${kop("kaart", "Speelhal")}<div class="pg"><h1>${duur(kid.sec)} speeltijd</h1><p class="txtp">Elk monster dat je verslaat geeft ${kid.win} seconden. Kies zelf welk spel je speelt. Tijd die over is, blijft bewaard.</p>${kid.per || kid.min ? `<button class="b w s" data-a="kluis" style="margin-top:12px">${ic("tijd")}iPad-tijd: ${kid.min} minuten</button>` : ""}<div class="hal">${HAL.map(x => { const open = n >= x.nodig; return `<button data-a="uitleg" data-v="${x.id}" class="${open ? "" : "slot"}">${PLAATJE[x.id](ik(kid))}<b>${x.naam}</b><small>${open ? kid.hi[x.id] ? `Jouw record: ${tel(kid.hi[x.id], x.eenheid)}` : "Nieuw!" : `Vang ${x.nodig} ${x.nodig === 1 ? "monster" : "monsters"} om dit te openen (${n} van ${x.nodig})`}</small></button>`; }).join("")}</div></div>`, LILA);
 }
+/* ---------- mijn doel ---------- */
+const trap = (d, s) => `<div class="trap">${d.st.map((x, i) => `<span class="${i < s || doelOk(kid, d) ? "ja" : i === s ? "nu" : ""}" style="padding-bottom:${8 + i * 9}px">${i === s ? `<i class="av">${ik(kid)}</i>` : ""}${i < s || doelOk(kid, d) ? "✓" : i + 1}</span>`).join("")}</div>`;
 function leerhal() {
-  vanaf = "leerhal";
-  show(`${kop("kaart", kid.pad === "l" ? "Lezen" : "Rekenen en klok")}<div class="pg"><h1>${kid.pad === "l" ? "Leerspellen lezen" : "Leerspellen rekenen en klok"}</h1><p class="txtp">Oefen met een spel. Altijd open! Haal 7 van de 10 goed en je verdient ${kid.win} seconden voor de Speelhal.</p><div class="hal">${LEER.filter(x => !x.pad || x.pad === kid.pad).map(x => `<button data-a="les" data-v="${x.id}">${PLAATJE[x.id](ik(kid))}<b>${x.naam}</b><small>${kid.hi[x.id] ? `Beste keer: ${kid.hi[x.id]} van de ${LESN} goed` : "Nieuw!"}</small></button>`).join("")}</div></div>`, LILA);
+  const d = kid.doel && doelVan(kid.doel); if (!d) return doelKies();
+  vanaf = "kaart"; const s = doelStap(kid, d), ok = doelOk(kid, d);
+  show(`${kop("kaart", "Mijn doel")}<div class="pg"><h1>${ic(d.ic)} ${d.naam}</h1><div class="box">${trap(d, s)}<p class="txtp">${ok ? "Doel gehaald! Kies een nieuw doel, of oefen nog een keer." : `<b>Stap ${s + 1} van de ${d.st.length}: ${d.st[s][1]}.</b> Haal 8 van de 10 goed, dan ${s === d.st.length - 1 ? "heb je je doel gehaald" : "ga je een stap omhoog"}.`}</p></div><div class="row" style="justify-content:flex-start"><button class="b ${ok ? "" : "w"} s" data-a="doelkies">${ic("leerspel")}${ok ? "Nieuw doel" : "Ander doel"}</button><button class="b w s" data-a="kunnen">${ic("grafiek")}Dit kan ik al</button></div><h2>Kies je spel</h2><div class="hal">${LEER.filter(x => d.spel ? x.id === d.spel : !x.pad).map(x => `<button data-a="les" data-v="${x.id}">${PLAATJE[x.id](ik(kid))}<b>${x.naam}</b><small>${kid.hi[x.id] ? `Beste keer: ${kid.hi[x.id]} van de ${LESN} goed` : "Nieuw!"}</small></button>`).join("")}</div></div>`, LILA);
+}
+function doelKies(eerst) {
+  const tegel = d => { const s = doelStap(kid, d), bezig = kid.dl && kid.dl[d.id]; return `<button data-a="doel" data-v="${d.id}" class="${kid.doel === d.id ? "on" : ""}">${ic(d.ic)}<span>${d.naam}<small>${doelOk(kid, d) ? "✓ Gehaald!" : bezig ? `Stap ${s + 1} van de ${d.st.length}` : `${d.st.length} ${d.st.length === 1 ? "stap" : "stappen"}`}</small></span></button>`; };
+  const vak = v => DOELEN.filter(d => d.vak === v && d.st[0][0] <= kid[v] + 1).map(tegel).join("");
+  const tafels = `<h2>Een tafel</h2><div class="tk">${TAFELS.map(n => { const k = tafelKlaar(kid, n) || doelOk(kid, tafelDoel(n)); return `<button data-a="doel" data-v="t${n}" class="${k ? "ja" : ""} ${kid.doel === "t" + n ? "on" : ""}" aria-label="Tafel van ${n}${k ? ", kan ik al" : ""}">${n}${k ? "<small>kan ik al</small>" : ""}</button>`; }).join("")}</div>`, lezen = `<h2>Lezen</h2><div class="dt">${vak("l")}</div>`, rek = `<h2>Rekenen en klok</h2><div class="dt">${vak("r")}</div>`;
+  show(`${kop(kid.doel ? "leerhal" : "kaart", "Mijn doel")}<div class="pg"><h1>Wat wil jij leren?</h1><p class="txtp">Kies iets wat je nog niet zo goed kunt. Het wordt vanzelf een beetje moeilijker.</p>${eerst ? `<div style="margin-top:12px"><button class="b w s" data-a="kaart">${ic("verder")}Later kiezen</button></div>` : `<div style="margin-top:12px"><button class="b w s" data-a="kunnen">${ic("grafiek")}Dit kan ik al</button></div>`}${kid.r < 4 ? lezen + rek + tafels : tafels + rek + lezen}</div>`, LILA);
+  if (hulp()) zegt("Wat wil jij leren?");
+}
+function kunnen() { // eigen voortgang voor het kind, zonder percentages
+  const c = Object.entries(kid.cats || {}).filter(x => x[1][0] >= 5).map(([n, [a, g]]) => { const r = (kid.rc || {})[n] || "", p = r.length >= 5 ? r.split("1").length / r.length - 1 / r.length : Math.min(1, g / a); const m = /^Tafel van (\d+)$/.exec(n), heel = !m || tafelKlaar(kid, +m[1]) || doelOk(kid, tafelDoel(+m[1])); return { n, r, v: p >= .9 && heel ? 2 : p >= .7 ? 1 : 0 }; });
+  const kaartje = x => { const l = /^Lezen/.test(x.n), naam = kortCat(x.n).replace(/^./, q => q.toUpperCase()); return `<div>${ic(levelIcoon({ l: naam, src: [{ g: () => ({ cat: x.n }) }] }, l ? "l" : "r"))}<span>${esc(naam)}${x.r ? `<span class="blok" aria-hidden="true">${x.r.split("").map(q => `<i class="${q === "1" ? "g" : "f"}"></i>`).join("")}</span>` : ""}</span></div>`; };
+  const deelt = (v, kopje) => { const z = c.filter(x => x.v === v); return z.length ? `<h2>${kopje}</h2><div class="dt">${z.map(kaartje).join("")}</div>` : ""; }, n = Object.values(kid.stats).filter(s => s[2] >= 2).length, T = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].concat(kid.doel && +kid.doel.slice(1) > 12 && /^t/.test(kid.doel) ? [+kid.doel.slice(1)] : []);
+  const tk = kid.r > 3 || T.some(a => TIEN.some(b => weet(kid, b, a)));
+  show(`${kop(kid.doel ? "leerhal" : "kaart", "Dit kan ik al")}<div class="pg"><h1>${n ? `Je weet al ${n} ${n === 1 ? "opgave" : "opgaven"}!` : "Hier zie je wat je al kunt"}</h1><p class="txtp">${c.length || n ? "Een opgave telt mee als je hem twee keer achter elkaar goed had." : "Speel een paar levels, dan komt hier te staan wat je al goed kunt."}</p>${deelt(2, "Dit kan ik al")}${deelt(1, "Bijna!")}${deelt(0, "Hier word ik steeds beter in")}${tk ? `<h2>Mijn tafelkaart</h2><div class="box"><table class="tkaart"><tr><th>×</th>${TIEN.map(a => `<th>${a}</th>`).join("")}</tr>${T.map(b => `<tr><th>${b}</th>${TIEN.map(a => `<td class="w${weet(kid, a, b)}">${a * b}</td>`).join("")}</tr>`).join("")}</table><div class="leg"><span><i style="background:#1c7f44"></i>weet ik</span><span><i style="background:#bfe6a8"></i>bijna</span><span><i style="background:#f0a33a"></i>nog lastig</span><span><i style="background:#e6dff2"></i>nog niet gedaan</span></div></div>` : ""}<div style="margin-top:20px"><button class="b" data-a="doelkies">${ic("leerspel")}Kies wat je wilt leren</button></div></div>`, LILA);
 }
 function speluitleg(id) {
   const x = HAL.find(y => y.id === id); if (gevangen(kid) < x.nodig) return toast(`Vang nog ${x.nodig - gevangen(kid)} monster${x.nodig - gevangen(kid) === 1 ? "" : "s"} om ${x.naam.toLowerCase()} te openen`);
@@ -275,26 +311,22 @@ function speel(id) {
 }
 
 /* ---------- leerspellen: spelen met de opgaven zelf ---------- */
-const LESN = 10; let LES = null;
+const LESN = 10; let LES = null, LVNU = 0; // LVNU: het level dat je als leerspel speelt
 const pasBron = x => { let n = 0; for (let i = 0; i < 12; i++) if (pastLes(x.g())) n++; return n > 1 && { l: x.l, g() { let q, i = 0; do q = x.g(); while (!pastLes(q) && ++i < 60); return q; } }; };
-function lesBron(pad) { // wat je al gehaald hebt plus het level waar je nu bent, en alleen opgaven die in een spel passen
-  const l = lijst(kid, pad), m = kaart(kid, pad), tot = l.findIndex((_, i) => !m[i]), src = [].concat(...l.slice(0, tot < 0 ? l.length : tot + 1).filter(x => !x.boss).map(x => x.src));
-  const uit = src.filter((x, i) => src.indexOf(x) === i).map(pasBron).filter(Boolean);
-  return uit.length ? uit.slice(-6) : [].concat(...l.map(x => x.src)).filter(x => pastLes(x.g()) && pastLes(x.g()) && pastLes(x.g())).slice(0, 2); // begint een groep met teksten, pak dan het eerste wat wel past
-}
 const SCHATKIST = `<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 26C6 12 14 6 24 6h16c10 0 18 6 18 20z" fill="#c9762b" stroke="#2b1b4d" stroke-width="4"/><path d="M6 26h52v24H6z" fill="#a85c1e" stroke="#2b1b4d" stroke-width="4" stroke-linejoin="round"/><path d="M16 8v42M48 8v42" stroke="#ffc928" stroke-width="5"/><rect x="25" y="20" width="14" height="16" rx="4" fill="#ffc928" stroke="#2b1b4d" stroke-width="3"/><circle cx="32" cy="28" r="2.5" fill="#2b1b4d"/></svg>`;
-const dagBron = () => [].concat(...["r", "l"].map(p => { const l = lijst(kid, p), m = kaart(kid, p); return l.filter((x, i) => m[i] && !x.boss).map(x => x.src[0]); })); // alles wat al gehaald is: rekenen, klok en lezen
+const dagBron = () => [].concat(...["r", "l"].map(p => { const l = lijst(kid, p), m = kaart(kid, p); return l.filter((x, i) => m[i] && !x.boss).map(x => x.src[0]); }), ...Object.keys(kid.dl || {}).map(id => { const d = doelVan(id); return d && !d.spel ? d.st.slice(0, kid.dl[id].s).map(s => s[2]) : []; })); // alles wat al gehaald is: rekenen, klok, lezen en je eigen doelen
 const dagKan = () => kid.dagk !== dag() && dagBron().filter(x => [1, 2, 3].some(() => pastLes(x.g()))).length > 1;
-function dagSpel() { const s = LEER.filter(x => !x.pad), id = s[dagNr() % s.length].id; lesUitleg(id, true); }
-function lesUitleg(id, dagelijks) {
+function dagSpel() { const s = LEER.filter(x => !x.pad), id = s[dagNr() % s.length].id; lesUitleg(id, "dag"); }
+function lesUitleg(id, pad = "doel") {
   const x = LEER.find(y => y.id === id);
-  if (dagelijks) { show(`<div class="full">${decor(3)}${terug("kaart")}<div class="mid"><div class="panel"><h1>Schat van vandaag</h1><div style="width:min(360px,100%)" class="spb">${PLAATJE[id](ik(kid))}</div><p>Weet je het nog? Alles wat je al kunt, door elkaar. Zo vergeet je het niet. ${x.uitleg}</p>${stem() ? `<button class="spk" data-a="leesdit" aria-label="Lees voor">${ic("luister")}</button>` : ""}<div class="row"><button class="b" data-a="start-les" data-v="${id}-dag">${ic("speel")}Zoek de schat</button></div></div></div></div>`, GROND[3]); if (hulp()) zegt("Schat van vandaag. " + x.uitleg); return; }
-  show(`<div class="full">${decor(3)}${terug("leerhal")}<div class="mid"><div class="panel"><h1>${x.naam}</h1><div style="width:min(420px,100%)" class="spb">${PLAATJE[id](ik(kid))}</div><p>${x.uitleg}</p>${stem() ? `<button class="spk" data-a="leesdit" aria-label="Lees voor">${ic("luister")}</button>` : ""}<div class="row"><button class="b" data-a="start-les" data-v="${id}-${x.pad || kid.pad}">${ic("speel")}Spelen</button></div></div></div></div>`, GROND[3]);
+  if (pad === "dag") { show(`<div class="full">${decor(3)}${terug("kaart")}<div class="mid"><div class="panel"><h1>Schat van vandaag</h1><div style="width:min(360px,100%)" class="spb">${PLAATJE[id](ik(kid))}</div><p>Weet je het nog? Alles wat je al kunt, door elkaar. Zo vergeet je het niet. ${x.uitleg}</p>${stem() ? `<button class="spk" data-a="leesdit" aria-label="Lees voor">${ic("luister")}</button>` : ""}<div class="row"><button class="b" data-a="start-les" data-v="${id}-dag">${ic("speel")}Zoek de schat</button></div></div></div></div>`, GROND[3]); if (hulp()) zegt("Schat van vandaag. " + x.uitleg); return; }
+  show(`<div class="full">${decor(3)}${terug(pad === "lv" ? "kaart" : "leerhal")}<div class="mid"><div class="panel"><h1>${x.naam}</h1><div style="width:min(420px,100%)" class="spb">${PLAATJE[id](ik(kid))}</div><p>${x.uitleg}</p>${stem() ? `<button class="spk" data-a="leesdit" aria-label="Lees voor">${ic("luister")}</button>` : ""}<div class="row"><button class="b" data-a="start-les" data-v="${id}-${pad}">${ic("speel")}Spelen</button></div></div></div></div>`, GROND[3]);
   if (hulp()) zegt(x.naam + ". " + x.uitleg);
 }
 function lesStart(v) {
-  zegt(" ", true); const [id, pad] = v.split("-"), k = kid;
-  LES = { id, pad, rij: id === "lijn" ? kies([lijnBron(kid.r)], LESN, kid.stats) : id === "bouw" ? kies([bouwBron(kid.l)], LESN, kid.stats) : pad === "dag" ? dagMix(dagBron().map(pasBron).filter(Boolean), LESN, kid.stats) : kies(lesBron(pad), LESN, kid.stats).filter(pastLes), goed: 0, nr: 0 }; const mij = LES;
+  zegt(" ", true); const [id, pad] = v.split("-"), k = kid, d = pad === "doel" && doelVan(k.doel);
+  let bron = pad === "lv" ? lijst(k)[LVNU].src[0] : d ? d.st[doelStap(k, d)][2] : null; if (id === "bouw" && pad === "lv") bron = bouwBron(k.l); else if (bron && id !== "bouw" && id !== "lijn") bron = pasBron(bron);
+  LES = { id, pad, rij: pad === "dag" ? dagMix(dagBron().map(pasBron).filter(Boolean), LESN, kid.stats) : kies([bron], LESN, kid.stats), goed: 0, nr: 0 }; const mij = LES;
   show(`<div class="veld"><canvas></canvas><div class="vraag" id="vraag"></div><div class="stand"></div><button class="b w s" data-a="stoples">${ic("terug")}<span>Terug</span></button></div>`);
   const veld = app.querySelector(".veld"); if (id === "bouw") { veld.classList.add("bouw"); LES.spel = { stop() { } }; return bouwVraag(); }
   LES.spel = startLes(id, veld, { svg: ik(kid), plaat: n => monster(n), toon, n: LESN, top: () => document.getElementById("vraag").getBoundingClientRect().bottom + 12,
@@ -327,9 +359,12 @@ function tegel(t, b) {
 }
 function lesEinde() {
   const s = LES, x = LEER.find(y => y.id === s.id), k = kid, nodig = Math.ceil(LESN * .7), top = s.goed >= nodig, st = s.goed >= LESN ? 3 : s.goed >= 8 ? 2 : 1, punten = s.goed * (top ? 10 : 5); s.spel.stop(); LES = null; dicht = Date.now() + 500;
-  k.log.push({ t: Date.now(), l: s.pad === "dag" ? "Schat van vandaag" : x.naam, g: s.goed, n: LESN }); k.log = k.log.slice(-150); if (top) k.sec += k.win; const pak = verdien(punten); const dg = s.pad === "dag"; let schat = ""; if (dg) { k.dagk = dag(); k.stempel = (k.stempel || 0) + 1; const vol = k.stempel % 5 === 0; if (vol) { k.pt += 100; k.tot += 100; } schat = `<div class="stmp" role="img" aria-label="${(k.stempel - 1) % 5 + 1} van 5 stempels">${[1, 2, 3, 4, 5].map(i => `<span class="${i <= (k.stempel - 1) % 5 + 1 ? "" : "nog"}">${SCHATKIST}</span>`).join("")}</div><p>${vol ? "Stempelkaart vol! + 100 punten extra." : "Een stempel op je schatkaart. Bij 5 stempels krijg je 100 punten."}</p>`; } else k.hi[s.id] = Math.max(k.hi[s.id] || 0, s.goed); save(); setTimeout(() => meld(k), 0);
+  if (s.pad === "lv") { k.hi[s.id] = Math.max(k.hi[s.id] || 0, s.goed); const l = lijst(k)[LVNU]; F = { i: LVNU, l: l.l, goed: s.goed, n: LESN, foe: mon(LVNU), w: wereld(LVNU) }; return einde(); }
+  const d = s.pad === "doel" && doelVan(k.doel), oud = d ? doelStap(k, d) : 0, stap = d ? doelKlaar(k, d, s.goed, LESN) : 0, stapT = !d ? "" : stap === 2 ? "Doel gehaald! 100 punten extra." : stap === 1 ? `Je bent een stap omhoog: ${d.st[oud + 1][1]}!` : stap < 0 ? "We doen eerst een stapje kleiner. Dan lukt het zo!" : doelOk(k, d) ? "Dit kan je al. Kies een nieuw doel!" : `Bij 8 van de 10 goed ${oud === d.st.length - 1 ? "heb je je doel gehaald" : "ga je een stap omhoog"}.`;
+  if (stap === 2) { k.pt += 100; k.tot += 100; }
+  k.log.push({ t: Date.now(), l: s.pad === "dag" ? "Schat van vandaag" : `${d.naam}, stap ${oud + 1}`, g: s.goed, n: LESN }); k.log = k.log.slice(-150); if (top) k.sec += k.win; const pak = verdien(punten); const dg = s.pad === "dag"; let schat = ""; if (dg) { k.dagk = dag(); k.stempel = (k.stempel || 0) + 1; const vol = k.stempel % 5 === 0; if (vol) { k.pt += 100; k.tot += 100; } schat = `<div class="stmp" role="img" aria-label="${(k.stempel - 1) % 5 + 1} van 5 stempels">${[1, 2, 3, 4, 5].map(i => `<span class="${i <= (k.stempel - 1) % 5 + 1 ? "" : "nog"}">${SCHATKIST}</span>`).join("")}</div><p>${vol ? "Stempelkaart vol! + 100 punten extra." : "Een stempel op je schatkaart. Bij 5 stempels krijg je 100 punten."}</p>`; } else k.hi[s.id] = Math.max(k.hi[s.id] || 0, s.goed); save(); setTimeout(() => meld(k), 0);
   if (top) { confetti(); toon([[523, 0, .15], [659, .13, .15], [784, .26, .15], [1047, .39, .45]]); }
-  show(`<div class="full res">${decor(3)}${terug(dg ? "kaart" : "leerhal")}<div class="mid"><div class="big">${ik(k)}</div><div class="panel"><h1>${dg ? "Schat gevonden!" : `${s.goed} van de ${LESN} goed!`}</h1>${dg ? `<p>${s.goed} van de ${LESN} meteen goed.</p>` : ""}${top ? sterren(st) : `<p>Bij ${nodig} meteen goed verdien je ${k.win} seconden. Je kunt het!</p>`}<div class="plus pt">+ ${punten} punten</div>${pak ? `<p>${pak}</p>` : ""}${top ? `<div class="plus">+ ${k.win} seconden Speelhal</div>` : ""}${schat}<div class="row">${dg ? `<button class="b" data-a="kaart">${ic("verder")}Verder</button>` : `<button class="b" data-a="start-les" data-v="${s.id}-${s.pad}">${ic("nog")}Nog een keer</button>`}${gevangen(k) && k.sec > 2 ? `<button class="b w" data-a="hal">${ic("speelhal")}Speelhal</button>` : ""}</div></div></div></div>`, GROND[3]);
+  show(`<div class="full res">${decor(3)}${terug(dg ? "kaart" : "leerhal")}<div class="mid"><div class="big">${ik(k)}</div><div class="panel"><h1>${dg ? "Schat gevonden!" : `${s.goed} van de ${LESN} goed!`}</h1>${dg ? `<p>${s.goed} van de ${LESN} meteen goed.</p>` : `${trap(d, doelStap(k, d))}<p><b>${stapT}</b></p>`}${top ? dg ? sterren(st) : "" : `<p>Bij ${nodig} meteen goed verdien je ${k.win} seconden. Je kunt het!</p>`}<div class="plus pt">+ ${punten} punten</div>${pak ? `<p>${pak}</p>` : ""}${top ? `<div class="plus">+ ${k.win} seconden Speelhal</div>` : ""}${schat}<div class="row">${dg ? `<button class="b" data-a="kaart">${ic("verder")}Verder</button>` : `<button class="b" data-a="start-les" data-v="${s.id}-${s.pad}">${ic(stap === 1 ? "verder" : "nog")}${stap === 1 ? "Volgende stap" : "Nog een keer"}</button><button class="b w" data-a="${doelOk(k, d) ? "doelkies" : "leerhal"}">${ic("leerspel")}${doelOk(k, d) ? "Nieuw doel" : "Ander spel"}</button>`}${gevangen(k) && k.sec > 2 ? `<button class="b w" data-a="hal">${ic("speelhal")}Speelhal</button>` : ""}</div></div></div></div>`, GROND[3]);
   if (hulp()) zegt(`${s.goed} van de ${LESN} goed!` + (top ? ` Je verdient ${k.win} seconden.` : ""));
 }
 
@@ -357,7 +392,7 @@ function overzicht() {
 function kindScherm(i) {
   const k = db.kids[i]; form = { i };
   const lastig = Object.entries(k.stats || {}).filter(([, s]) => s[2] < 0).map(([key]) => key).filter(x => /^\d+[x:+-]\d+$/.test(x)).slice(-12);
-  show(`${kop("overzicht", esc(k.name))}<div class="pg"><h1>${esc(k.name)}</h1>${rapport(k)}${(() => { const v = Object.values(k.stats || {}), n = v.filter(s => s[4] >= 3).length, b = v.filter(s => s[4] > 0 && s[4] < 3).length; return n + b ? `<p class="txtp" style="margin-top:10px"><b>${n} opgaven zitten er goed in</b> (op drie verschillende dagen goed, met steeds meer tijd ertussen). ${b} zijn onderweg.</p>` : ""; })()}${lastig.length ? `<p class="txtp" style="margin-top:10px">Sommen die terugkomen: ${lastig.map(x => esc(x.replace("x", " × ").replace(":", " : ").replace("+", " + ").replace("-", " − "))).join(", ")}.</p>` : ""}<h2>Niveau en speeltijd</h2><div class="box">${velden(k)}<p class="txtp" style="margin-bottom:14px">Gaat iets moeizaam, zet dat vak dan een groep lager. Monsters en minuten blijven bewaard.</p><button class="b" data-a="bewaar">Opslaan</button></div><button class="b w s" data-a="wis" style="color:var(--no)">Speler verwijderen</button></div>`, LILA);
+  show(`${kop("overzicht", esc(k.name))}<div class="pg"><h1>${esc(k.name)}</h1>${k.doel && doelVan(k.doel) ? `<p class="txtp"><b>Eigen doel:</b> ${doelVan(k.doel).naam}, ${doelOk(k, doelVan(k.doel)) ? "gehaald" : `stap ${doelStap(k, doelVan(k.doel)) + 1} van de ${doelVan(k.doel).st.length}`}.</p>` : ""}${rapport(k)}${(() => { const v = Object.values(k.stats || {}), n = v.filter(s => s[4] >= 3).length, b = v.filter(s => s[4] > 0 && s[4] < 3).length; return n + b ? `<p class="txtp" style="margin-top:10px"><b>${n} opgaven zitten er goed in</b> (op drie verschillende dagen goed, met steeds meer tijd ertussen). ${b} zijn onderweg.</p>` : ""; })()}${lastig.length ? `<p class="txtp" style="margin-top:10px">Sommen die terugkomen: ${lastig.map(x => esc(x.replace("x", " × ").replace(":", " : ").replace("+", " + ").replace("-", " − "))).join(", ")}.</p>` : ""}<h2>Niveau en speeltijd</h2><div class="box">${velden(k)}<p class="txtp" style="margin-bottom:14px">Gaat iets moeizaam, zet dat vak dan een groep lager. Monsters en minuten blijven bewaard.</p><button class="b" data-a="bewaar">Opslaan</button></div><button class="b w s" data-a="wis" style="color:var(--no)">Speler verwijderen</button></div>`, LILA);
 }
 const kopieer = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); return true; } catch { return false; } };
 
@@ -370,10 +405,12 @@ const doe = {
     catch (e) { b.disabled = false; toast("Geen verbinding, probeer het straks opnieuw"); }
   },
   ontkoppel: (_, b) => { if (!b.dataset.z) { b.dataset.z = 1; b.textContent = "Echt ontkoppelen?"; return; } Promise.all(db.kids.map(k => api("DELETE", "/stand?id=" + k.id))).catch(() => { }); delete db.kop; save(); overzicht(); },
+  doelkies: () => doelKies(), doel: id => { kid.doel = id; save(); leerhal(); }, kunnen, lastig: i => begin(+i, 1), weer: i => begin(+i),
+  hoger: (_, b) => { if (!b.dataset.z) { b.dataset.z = 1; b.querySelector("b").textContent = "Tik nog een keer"; return; } if (kid.pad === "l") kid.l = Math.min(8, kid.l + 1); else { kid.r = Math.min(8, kid.r + 1); kid.k = Math.min(8, kid.k + 1); } save(); meld(kid); confetti(); kaartScherm(); scrollTo(0, 0); },
   hal, leerhal, uitleg: speluitleg, "start-spel": speel,
   les: id => lesUitleg(id), dag: dagSpel, tegel, bouwhoor: () => { const w = LES.q.ans; if (stem(w)) zegWoord(w); else flitsen(w); }, "start-les": lesStart, lesw: () => leesVoor(LES.q.why), lesverder: () => { app.querySelector(".lesw").remove(); lesVraag(); },
   leesles: () => { const q = LES.q; if (q.hoor) zegWoord(q.hoor); else leesVoor(opdracht(q)); }, lesflits: () => flitsen(LES.q.hoor || LES.q.flits),
-  stoples: (_, b) => { const t = b.lastChild; if (b.dataset.z || !LES.nr && LES.rij.length === LESN) { LES.spel.stop(); const { id, pad } = LES; LES = null; return lesUitleg(id, pad === "dag"); } b.dataset.z = 1; t.textContent = "Echt stoppen?"; setTimeout(() => { if (document.contains(b)) { delete b.dataset.z; t.textContent = "Terug"; } }, 2500); },
+  stoples: (_, b) => { const t = b.lastChild; if (b.dataset.z || !LES.nr && LES.rij.length === LESN) { LES.spel.stop(); const { id, pad } = LES; LES = null; return pad === "lv" ? kaartScherm() : lesUitleg(id, pad); } b.dataset.z = 1; t.textContent = "Echt stoppen?"; setTimeout(() => { if (document.contains(b)) { delete b.dataset.z; t.textContent = "Terug"; } }, 2500); },
   stopspel: () => speel.stop(),
   start, kaart: kaartScherm, dex, kluis, nieuw: () => nieuw(), overzicht,
   pad: v => { kid.pad = v; save(); kaartScherm(); },
@@ -386,7 +423,7 @@ const doe = {
   maker: () => { maker.av = null; maker(); }, deel: v => maker(+v),
   kiesdeel: v => { const nodig = DEEL[maker.tab][2][v]; if (!heeft(maker.tab, v)) return toast(maker.tab === DPAK ? `Nog ${nodig - kid.tot} punten verdienen voor ${PAK[v]}` : `Vang ${nodig} monsters om dit te krijgen`); maker.av[maker.tab] = +v; maker(maker.tab); toon([[600, 0, .08]]); },
   verras: () => { maker.av = DEEL.map((d, t) => pick(d[1].map((_, i) => i).filter(i => heeft(t, i)))); maker(maker.tab); toon([[500, 0, .08], [700, .08, .1]]); },
-  klaar: () => { const eerst = kid.mon == null; kid.av = maker.av; kid.mon = "av"; maker.av = null; save(); if (eerst) confetti(); toon([[523, 0, .15], [784, .15, .3]]); kaartScherm(); },
+  klaar: () => { const eerst = kid.mon == null; kid.av = maker.av; kid.mon = "av"; maker.av = null; save(); if (eerst) confetti(); toon([[523, 0, .15], [784, .15, .3]]); eerst ? doelKies(true) : kaartScherm(); },
   level: (i, b) => b.getAttribute("aria-disabled") ? toast("Vang eerst het vorige monster") : i === "arena" ? begin(i) : vooraf(+i),
   "film-verder": () => { film.nr++; scene(); }, "film-klaar": () => { kid.gezien.start = 1; kid.gezien[film.sleutel] = 1; save(); begin(film.i); }, leesballon: (_, b) => leesVoor(b.closest(".ballon").querySelector("p").textContent),
   oefen: () => begin("arena"),
