@@ -71,6 +71,9 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .tabs button+button{border-left:3px solid var(--ink)}
 .hal{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px}.hal button{background:#fff;border-radius:24px;padding:0 0 16px;overflow:hidden;box-shadow:0 6px 0 #cfc5e2}.hal svg:first-child,.spb>svg{width:100%;display:block;border-radius:20px}.hal b{display:block;font-size:24px;margin-top:10px}.hal small{display:block;font-size:15px;color:var(--mut);padding:0 12px}.hal .slot>svg{filter:grayscale(1);opacity:.45}
 .veld{position:fixed;top:0;left:0;right:0;bottom:0;overflow:hidden;background:#2b1b4d}.veld canvas{width:100%;height:100%;display:block;touch-action:none}.veld .b{position:absolute;left:var(--sl);top:calc(var(--st) + 10px)}
+.vraag{position:absolute;left:50%;top:calc(var(--st) + 10px);transform:translateX(-50%);-webkit-transform:translateX(-50%);max-width:calc(100% - 330px);background:#fff;border-radius:22px;padding:10px 20px;box-shadow:0 5px 0 rgba(43,27,77,.25);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;text-align:center;pointer-events:none}.vraag>*{margin:3px 8px}.vraag button{pointer-events:auto;position:static!important}.vraag .txt{font-size:22px;font-weight:800;line-height:1.25;max-width:24em}.vraag .sum{font-size:44px;font-weight:800;line-height:1.1;white-space:nowrap}.vraag .in{display:inline-block;min-width:1.4em;background:#ffe27a;border-radius:12px}.vraag .clk{width:min(190px,24vh);height:min(190px,24vh)}.vraag .plaat{font-size:64px}.vraag .word{font-size:40px}.vraag .digi{font-size:40px}.vraag .zin{font-size:22px}
+.lesw{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);-webkit-transform:translate(-50%,-50%);width:min(560px,92%);box-shadow:0 10px 0 rgba(43,27,77,.3)}.lesw .b{position:static!important}
+@media(max-width:820px){.vraag{top:calc(var(--st) + 72px);max-width:94%;width:max-content}.vraag .sum{font-size:36px}.vraag .txt{font-size:19px}.vraag .plaat{font-size:52px}}
 .stand{position:absolute;right:var(--sr);top:calc(var(--st) + 10px);background:#fff;border-radius:14px;padding:8px 14px;font-weight:800;pointer-events:none}.plus.pt{background:#d9efff}
 .cd{width:190px;min-height:48px;border:2px solid #cfc5e2;border-radius:12px;padding:6px 12px;font-size:22px;letter-spacing:.12em;-webkit-user-select:text;user-select:text}
 .terug{position:absolute;z-index:4;left:var(--sl);top:calc(var(--st) + 10px)}@media(max-width:940px){.full .terug~.mid{padding-top:52px}}.var .nog>svg{opacity:.45}
@@ -169,6 +172,7 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 <script src="verhaal.js"></script>
 <script src="voortgang.js"></script>
 <script src="spelletjes.js"></script>
+<script src="leerspel.js"></script>
 <script src="spel.js"></script>
 <script>
 if (!window.gestart) document.getElementById("app").firstChild.textContent = "Deze iPad is te oud voor Leermonsters. Er is iOS 12 of nieuwer nodig. Kijk bij Instellingen, Algemeen, Software-update.";

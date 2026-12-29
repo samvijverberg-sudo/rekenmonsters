@@ -286,20 +286,23 @@ const SPEL = {
   }
 };
 
+const beeldVan = svg => { const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" ')); return i; };
+function aanraak(c, f) { // f("neer" | "beweeg" | "op", x, y); iOS 12 kent alleen aanraak-events
+  const doe = (n, e) => { const r = c.getBoundingClientRect(); f(n, e.clientX - r.left, e.clientY - r.top); };
+  if (window.PointerEvent) { c.addEventListener("pointerdown", e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) { } doe("neer", e); }); c.addEventListener("pointermove", e => doe("beweeg", e)); c.addEventListener("pointerup", e => doe("op", e)); c.addEventListener("pointercancel", e => doe("op", e)); }
+  else { const p = { passive: false }; for (const [t, n] of [["touchstart", "neer"], ["touchmove", "beweeg"], ["touchend", "op"], ["touchcancel", "op"]]) c.addEventListener(t, e => { e.preventDefault(); doe(n, e.changedTouches[0]); }, p); }
+}
 const tel = (n, e) => `${n} ${n === 1 ? { sterren: "ster", punten: "punt", ringen: "ring" }[e] || e : e}`;
 // Start een spel in element el. o = {svg, plaat(n) (tekst van een ander monster), toon, tijd (seconden), tik(rest), klaar(score, rest)}. Geeft een functie terug om te stoppen.
 function startSpel(id, el, o) {
   const c = el.querySelector("canvas"), st = el.querySelector(".stand"), g = c.getContext("2d");
   const b = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   c.width = b * dpr; c.height = h * dpr; g.scale(dpr, dpr);
-  const beeld = svg => { const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" ')); return i; }, held = beeld(o.svg), album = {};
+  const held = beeldVan(o.svg), album = {};
   let score = 0, uit = false, vorig = 0, rest = o.tijd, vol = Math.ceil(rest);
   const eind = () => { if (!uit) { uit = true; o.klaar(score, Math.max(0, Math.round(rest))); } };
-  const w = { b, h, g, held, toon: o.toon, plaat: n => album[n] = album[n] || beeld(o.plaat(n)), scoor: n => { score = Math.max(0, score + n); } }, s = SPEL[id](w), eenheid = HAL.find(x => x.id === id).eenheid;
-  const plek = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const doe = (n, e) => { if (s[n] && !uit) s[n](...plek(e)); };
-  if (window.PointerEvent) { c.addEventListener("pointerdown", e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) { } doe("neer", e); }); c.addEventListener("pointermove", e => doe("beweeg", e)); c.addEventListener("pointerup", e => doe("op", e)); c.addEventListener("pointercancel", e => doe("op", e)); }
-  else { const p = { passive: false }; for (const [t, n] of [["touchstart", "neer"], ["touchmove", "beweeg"], ["touchend", "op"], ["touchcancel", "op"]]) c.addEventListener(t, e => { e.preventDefault(); doe(n, e.changedTouches[0]); }, p); }
+  const w = { b, h, g, held, toon: o.toon, plaat: n => album[n] = album[n] || beeldVan(o.plaat(n)), scoor: n => { score = Math.max(0, score + n); } }, s = SPEL[id](w), eenheid = HAL.find(x => x.id === id).eenheid;
+  aanraak(c, (n, x, y) => { if (s[n] && !uit) s[n](x, y); });
   const frame = nu => {
     if (uit || !document.contains(c)) { uit = true; return; }
     const dt = Math.min(.04, (nu - (vorig || nu)) / 1000); vorig = nu; rest -= dt;
