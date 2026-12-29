@@ -60,8 +60,8 @@ const OPDRACHT = { // M = het monster, D = de dingen van deze wereld
   berg: "Ik ben op reis geweest. Weet jij wat ik heb gezien?"
 };
 function scenes(i, l, w, nieuw) { // wat er vóór een level te zien is
-  const d = DING[w], uit = nieuw ? BEGIN.slice() : [];
-  if (i % 6 === 0) uit.push({ t: LAND[w], e: d[2], wie: "me" });
+  const d = DING[w], uit = nieuw ? [{ t: BEGIN.map(x => x.t).join(" "), e: BEGIN[1].e, wie: "me" }] : []; // het begin in één scherm
+  if (i % 6 === 0 && !nieuw) uit.push({ t: LAND[w], e: d[2], wie: "me" });
   uit.push(l.boss ? { t: `Ha! Ik ben de baas hier. Ik heb ${SCHAT[w][0]}. Win van mij, dan geef ik alles terug!`, e: SCHAT[w][1], wie: "foe" }
     : l.mix ? { t: "Ik bewaak een schat! Weet jij alles nog? Dan is hij van jou.", e: "💎", wie: "foe" }
     : { t: OPDRACHT[levelIcoon(l, vakVan("l").w.includes(w) ? "l" : "r")].replace(/\bD\b/g, d[1]), e: d[2], wie: "foe" });
