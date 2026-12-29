@@ -7,10 +7,12 @@ const LEER = [
   { id: "zoekles", naam: "Zoek het antwoord", uitleg: "De monsters komen steeds even tevoorschijn. Tik op het monster met het goede antwoord!" },
   { id: "stuiter", naam: "Stuiterbal", uitleg: "Sleep de bal onder het goede antwoord. Laat los, dan stuiter je omhoog. Hoe hoog kom jij?" },
   { id: "blokken", naam: "Stoot het blok", uitleg: "Sleep je monster onder het blok met het goede antwoord. Laat los, dan springt het ertegenaan!" },
+  { id: "lijn", naam: "Parachute", pad: "r", uitleg: "Waar hoort het getal op de lijn? Sleep de parachute naar de goede plek. Laat los om te landen!" },
+  { id: "bouw", naam: "Woordtrein", pad: "l", uitleg: "Luister en kijk naar het plaatje. Tik de klanken in de goede volgorde, dan rijdt de trein weg!" },
   { id: "ringen", naam: "Vliegles", uitleg: "Stuur je vliegtuig voor de ring met het goede antwoord. Laat los, dan vlieg je erdoorheen!" }
 ];
 // past deze vraag in een leerspel? Alleen korte antwoorden en geen lange teksten.
-const pastLes = q => q.type === "num" || q.type === "pick" && !q.lees && !q.html && q.opts.length > 1 && q.opts.every(o => String(o).length <= 16);
+const pastLes = q => !q.lijn && q.type !== "bouw" && ( q.type === "num" || q.type === "pick" && !q.lees && !q.html && q.opts.length > 1 && q.opts.every(o => String(o).length <= 16));
 function keuzes(q, n) { // het goede antwoord met n - 1 andere, door elkaar
   if (q.type === "pick") return shuffle([q.ans, ...shuffle(q.opts.filter(o => o !== q.ans)).slice(0, n - 1)]);
   const a = q.ans, d = (String(Math.round(a * 1000) / 1000).split(".")[1] || "").length, e = Math.pow(10, -d), rond = a % 100 === 0 && a > 100 ? 100 : a % 10 === 0 && a > 10 ? 10 : 1, uit = [a];
@@ -49,7 +51,7 @@ const LESSPEL = {
       s.opts.forEach((o, i) => {
         const weg = s.fase === "goed" && i === s.i, x = bx + af, y = py(i), kl = [["#ff8a80", "#d8323a"], ["#7ec3ff", "#1f6fd0"], ["#8fe0a0", "#1c9a50"], ["#c7a3f5", "#7a45c9"]][i % 4]; if (weg) return;
         g.globalAlpha = s.fase === "fout" && i !== s.juist ? .35 : 1; g.strokeStyle = "#2b1b4d"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + R); g.quadraticCurveTo(x + 8, y + R * 1.25, x - 4, y + R * 1.5); g.stroke();
-        bol(g, x, y, R * (doel === i ? 1.1 : 1), kl[0], kl[1]); g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(x - R * .4, y - R * .55, R * .2, R * .12, -.6, 0, 7); g.fill(); bord(g, x, y, R * 1.95, R * .8, o, doel === i || s.fase === "fout" && i === s.juist); g.globalAlpha = 1;
+        bol(g, x, y, R * (doel === i ? 1.1 : 1), kl[0], kl[1]); g.fillStyle = "rgba(255,255,255,.5)"; g.beginPath(); g.ellipse(x - R * .4, y - R * .55, R * .2, R * .12, -.6, 0, 7); g.fill(); bord(g, x, y, R * 1.95, R * .8, o, s.fase === "fout" ? i === s.juist : doel === i); g.globalAlpha = 1;
       });
       const f = s.fase === "gaat" ? glad(s.f) : s.fase === "goed" ? 1 - glad(s.f) : s.fase === "fout" ? Math.max(0, .8 - s.f * 1.6) : 0, hx = b * .2 + (bx - b * .2 - R * .7) * f;
       g.save(); g.translate(hx, s.vy); g.rotate(s.fase === "fout" ? Math.sin(s.f * 20) * .25 : f * .15); g.fillStyle = "#e0383e"; g.fillRect(-M * 1.1, -M * .25, M * .42, M * .8); g.fillStyle = "#ff9a2e"; g.beginPath(); g.moveTo(-M * 1.06, M * .55); g.lineTo(-M * .89, M * (.85 + Math.random() * .3 + f * .5)); g.lineTo(-M * .72, M * .55); g.fill(); g.drawImage(s.held, -M, -M * 1.05, M * 2, M * 2); g.restore();
@@ -68,7 +70,7 @@ const LESSPEL = {
       s.opts.forEach((o, i) => {
         const p = this.plek(s, i), hop = Math.abs(Math.sin(tijd * 4 + i * 1.7)) * R * .1, raak = s.fase === "goed" && i === s.i, k = s.fase === "in" ? glad(s.f) : raak ? Math.max(0, 1 - s.f * 1.4) : 1; if (k <= 0) return;
         schim(g, p[0], p[1] + R * .85, R * k); g.save(); g.globalAlpha = s.fase === "fout" && i !== s.juist ? .4 : 1; g.translate(p[0], p[1] - hop); if (raak) g.rotate(s.f * 9); g.scale(k, k); g.drawImage(s.plaat(3 + (s.nr * 5 + i * 7) % 24), -R, -R * 1.15, R * 2, R * 2); g.restore();
-        if (!raak) { g.globalAlpha = s.fase === "fout" && i !== s.juist ? .4 : 1; bord(g, p[0], p[1] + R * .72, Math.min(R * 2.4, b / (b > h ? 4.2 : 2.1)), R * .74, o, doel === i || s.fase === "fout" && i === s.juist); g.globalAlpha = 1; }
+        if (!raak) { g.globalAlpha = s.fase === "fout" && i !== s.juist ? .4 : 1; bord(g, p[0], p[1] + R * .72, Math.min(R * 2.4, b / (b > h ? 4.2 : 2.1)), R * .74, o, s.fase === "fout" ? i === s.juist : doel === i); g.globalAlpha = 1; }
       });
       schim(g, PX, PY + R * .95, R * 1.05); g.drawImage(s.held, PX - R * 1.1, PY - R * 1.2, R * 2.2, R * 2.2);
       let bx = PX + R * 1.05, by = PY + R * .1, dr = -.5; if (s.fase === "gaat" || s.fase === "goed" || s.fase === "fout") { const p = this.plek(s, s.i), heen = s.fase === "gaat", f = heen ? glad(s.f) : 1 - glad(Math.min(1, s.f * 1.3)), z = heen ? 1 : -1; bx = PX + (p[0] - PX) * f + Math.sin(f * Math.PI) * R * 1.4 * z; by = PY + (p[1] - PY) * f; dr = tijd * 22; }
@@ -88,7 +90,7 @@ const LESSPEL = {
       for (let r = 0; r < q.r; r++) { heuvels(g, b, h, r * 170, top + q.H * (r + .34), q.H * .05, .007, ["#a9d98f", "#86c765", "#6cb653"][r + 3 - q.r]);
         for (let c = 0; c < q.k; c++) { const j = r * q.k + c, p = this.plek(s, j), i = s.zit.indexOf(j);
           if (i >= 0) { const juistOp = s.fase === "fout" && i === s.juist, u = juistOp ? 1 : s.fase === "goed" && i !== s.i ? Math.max(0, this.op(s, i) - s.f * 3) : this.op(s, i), y = p[1] - R * 1.5 * u - (s.fase === "goed" && i === s.i ? Math.sin(s.f * Math.PI) * R * .6 : 0);
-            if (u > 0) { g.globalAlpha = s.fase === "fout" && !juistOp ? .5 : 1; g.drawImage(s.plaat(3 + (s.nr * 5 + i * 7) % 24), p[0] - R, y - R * .95, R * 2, R * 2); bord(g, p[0], y + R * .52, q.B * .82, R * .66, s.opts[i], doel === i || juistOp); g.globalAlpha = 1; } }
+            if (u > 0) { g.globalAlpha = s.fase === "fout" && !juistOp ? .5 : 1; g.drawImage(s.plaat(3 + (s.nr * 5 + i * 7) % 24), p[0] - R, y - R * .95, R * 2, R * 2); bord(g, p[0], y + R * .52, q.B * .82, R * .66, s.opts[i], s.fase === "fout" ? juistOp : doel === i); g.globalAlpha = 1; } }
           schim(g, p[0], p[1] + R * .78, R * 1.3);
           for (const [x, y, e, a, z] of [[-.7, .3, .55, "#5fb553", "#357a33"], [.7, .3, .55, "#5fb553", "#357a33"], [0, .18, .72, "#79c863", "#3f8a3a"], [-.3, .5, .45, "#8bd674", "#4c9a40"], [.35, .5, .42, "#8bd674", "#4c9a40"]]) bol(g, p[0] + x * R, p[1] + y * R, e * R, a, z);
           if (j % 3 === 0) for (const [x, y] of [[-.5, .15], [.2, .05], [.6, .4]]) { g.fillStyle = "#ff8fb3"; g.beginPath(); g.arc(p[0] + x * R, p[1] + y * R, R * .08, 0, 7); g.fill(); } } }
@@ -106,7 +108,7 @@ const LESSPEL = {
       const plank = (x, y, w2, vol, a) => { g.globalAlpha = a; g.fillStyle = "rgba(43,27,77,.25)"; g.fillRect(x - w2 / 2 + 5, y + 8, w2, R * .5); g.fillStyle = "#8a4f20"; g.fillRect(x - w2 / 2, y, w2, R * .5); g.fillStyle = vol ? "#ffc928" : "#5fae4b"; g.fillRect(x - w2 / 2, y, w2, R * .2); g.globalAlpha = 1; };
       plank(b / 2, V + om * dy, b * (s.nr ? .98 : 1.2), 0, 1);
       s.opts.forEach((o, i) => { const x = B * (i + .5), op = s.fase === "in" ? glad(s.f) : 1, kapot = s.fase === "fout" && i === s.i, y = P + om * dy + (kapot ? s.f * s.f * h * .6 : 0) - (1 - op) * h * .15, a = op * (s.fase === "goed" && i !== s.i ? 1 - om : s.fase === "fout" && i !== s.juist ? .5 : 1), br = B * .86 + (s.fase === "goed" && i === s.i ? (b - B * .86) * om : 0);
-        plank(s.fase === "goed" && i === s.i ? x + (b / 2 - x) * om : x, y, br, doel === i, a); if (!(s.fase === "goed" && i === s.i && s.f > .3)) { g.globalAlpha = a; bord(g, x, y + R * 1.15, B * .84, R * .95, o, doel === i || s.fase === "fout" && i === s.juist); g.globalAlpha = 1; } });
+        plank(s.fase === "goed" && i === s.i ? x + (b / 2 - x) * om : x, y, br, doel === i, a); if (!(s.fase === "goed" && i === s.i && s.f > .3)) { g.globalAlpha = a; bord(g, x, y + R * 1.15, B * .84, R * .95, o, s.fase === "fout" ? i === s.juist : doel === i); g.globalAlpha = 1; } });
       const wx = doel >= 0 ? B * (doel + .5) : b / 2; s.bx = s.bx == null ? wx : s.bx + (wx - s.bx) * .18; let y = V - R - Math.abs(Math.sin(tijd * 4.2)) * R * .9;
       if (s.fase === "gaat") { const f = s.f, H = dy + R * 2.2; y = V - R - (f < .62 ? Math.sin(f / .62 * Math.PI / 2) * H : dy + (H - dy) * Math.cos((f - .62) / .38 * Math.PI / 2)); } else if (s.fase === "goed") y = P - R + om * dy - Math.abs(Math.sin(s.f * 7)) * R * .7 * (1 - om); else if (s.fase === "fout") y = P - R + Math.min(dy, s.f * s.f * dy * 1.8);
       schim(g, s.bx, V + om * dy + 3, R * .9, .25); const pl = Math.max(0, 1 - Math.abs(V - R - y) / (R * .25)) * .12; g.save(); g.translate(s.bx, y + R * pl); g.scale(1 + pl, 1 - pl); bol(g, 0, 0, R, "#ff9fb0", "#d8323a"); g.save(); g.beginPath(); g.arc(0, 0, R * .94, 0, 7); g.clip(); g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(-R, -R * .12, R * 2, R * .24); g.restore(); g.drawImage(s.held, -R * .78, -R * .85, R * 1.56, R * 1.56); g.restore();
@@ -119,11 +121,29 @@ const LESSPEL = {
       g.fillStyle = verloop(g, h, "#5fb9f2", "#fff1d6"); g.fillRect(0, 0, b, h); for (let i = 0; i < 5; i++) wolk(g, ((i * b * .37 - loop * .15) % (b * 1.4) + b * 1.4) % (b * 1.4) - b * .15, h * (.2 + i * .17 % .4), 20 + i % 3 * 10);
       heuvels(g, b, h, loop * .3, h * .7, h * .07, .005, "#b5e0b0"); heuvels(g, b, h, loop * .6, h * .79, h * .04, .008, "#86cf80");
       g.fillStyle = "#b06a30"; g.fillRect(0, G, b, h); g.fillStyle = "#935320"; for (let i = 0; i < b / 60 + 2; i++) for (const r of [0, 1]) g.fillRect(((i * 70 + r * 35 - loop) % (b + 140) + b + 140) % (b + 140) - 70, G + 32 + r * 28, 30, 10); g.fillStyle = "#58ad45"; g.fillRect(0, G, b, 18); g.fillStyle = "#83d468"; g.fillRect(0, G, b, 7);
-      s.opts.forEach((o, i) => { const x = B * (i + .5), raak = i === s.i && (s.fase === "goed" || s.fase === "fout"), y = Y - (raak ? Math.sin(Math.min(1, s.f * 4) * Math.PI) * M * .4 : 0) - (s.fase === "in" ? (1 - glad(s.f)) * h * .4 : 0), op = s.fase === "goed" && raak, br = K * 1.12, hg = K * .72, licht = doel === i || s.fase === "fout" && i === s.juist;
+      s.opts.forEach((o, i) => { const x = B * (i + .5), raak = i === s.i && (s.fase === "goed" || s.fase === "fout"), y = Y - (raak ? Math.sin(Math.min(1, s.f * 4) * Math.PI) * M * .4 : 0) - (s.fase === "in" ? (1 - glad(s.f)) * h * .4 : 0), op = s.fase === "goed" && raak, br = K * 1.12, hg = K * .72, licht = s.fase === "fout" ? i === s.juist : doel === i;
         g.globalAlpha = s.fase === "fout" && i !== s.juist ? .45 : 1; g.fillStyle = "#8a4f1c"; g.fillRect(x - br / 2, y - hg / 2 + 8, br, hg); g.fillStyle = op ? "#cfa877" : licht ? "#ffd84f" : "#f3a93c"; g.fillRect(x - br / 2, y - hg / 2, br, hg); g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(x - br / 2, y - hg / 2, br, 7); g.lineWidth = 4; g.strokeStyle = "#2b1b4d"; g.strokeRect(x - br / 2, y - hg / 2, br, hg + 8); g.fillStyle = "#8a4f1c"; for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.arc(x + p * (br / 2 - 11), y + q * (hg / 2 - 11), 3.5, 0, 7); g.fill(); }
         bord(g, x, y, br * .84, hg * .62, o, licht); g.globalAlpha = 1; if (op) for (let j = 0; j < 3; j++) tekenSter(g, x + (j - 1) * M * .8, y - hg / 2 - Math.sin(Math.min(1, s.f * 1.3) * Math.PI) * M * 1.7 - 14, M * .3); });
       const wx = doel >= 0 ? B * (doel + .5) : b / 2; s.bx = s.bx == null ? wx : s.bx + (wx - s.bx) * .16; const loopt = Math.abs(wx - s.bx) > 4 || s.fase === "goed" && s.f > .5, sp = Y + K * .36 + 8 + M * 1.7, f = s.fase === "gaat" ? Math.sin(s.f * Math.PI / 2) : s.fase === "goed" || s.fase === "fout" ? Math.max(0, 1 - Math.pow(s.f * 2.4, 2)) : 0, y = G - (G - sp) * f - (loopt && !f ? Math.abs(Math.sin(tijd * 14)) * M * .12 : 0);
       schim(g, s.bx, G + 6, M * .8 * (1 - f * .4)); g.save(); g.translate(s.bx, y); g.rotate(loopt && !f ? Math.sin(tijd * 14) * .08 : 0); g.drawImage(s.held, -M, -M * 1.83, M * 2, M * 2); g.restore(); s.knal = [B * (Math.max(0, s.i) + .5), Y - K * .4];
+    } },
+  lijn: { n: 1, gaat: .9,
+    vak: s => [s.b * .08, s.b * .92, s.h * .82], // begin, eind en hoogte van de lijn
+    waar(s, x) { const [a, z] = this.vak(s); s.px = grens(a, x, z); return 0; },
+    oordeel(s) { const [a, z] = this.vak(s), w = (s.px - a) / (z - a) * s.q.lijn, marge = s.q.lijn === 20 ? 1.2 : s.q.lijn * .07; s.gelegd = w; return Math.abs(w - s.q.ans) <= marge; },
+    nieuw(s) { s.px = s.sx = null; },
+    teken(s) {
+      const { b, h, g, top, tijd, q } = s, [a, z, Y] = this.vak(s), M = Math.min(b * .085, (h - top) * .12, 62), na = s.fase === "goed" || s.fase === "fout";
+      g.fillStyle = verloop(g, h, "#4fb3f0", "#eaf9ff"); g.fillRect(0, 0, b, h); bol(g, b * .88, h * .14, 44, "#fffbe0", "#ffe58a"); for (let i = 0; i < 5; i++) wolk(g, (i * b * .27 + tijd * 9) % (b * 1.2) - b * .1, h * (.16 + i * .19 % .45), 18 + i % 3 * 10, "rgba(255,255,255,.8)");
+      heuvels(g, b, h, 60, Y - h * .05, h * .03, .006, "#a9d98f"); g.fillStyle = "#6cb653"; g.fillRect(0, Y, b, h); g.fillStyle = "#8bd674"; g.fillRect(0, Y, b, 8);
+      g.fillStyle = "#2b1b4d"; g.fillRect(a, Y + 10, z - a, 8); const delen = q.lijn === 20 ? 20 : 10;
+      for (let i = 0; i <= delen; i++) { const x = a + (z - a) * i / delen, groot = i === 0 || i === delen || i === delen / 2; if (groot || q.lijn === 20 && i % 5 === 0) g.fillRect(x - 3, Y + 2, 6, 24); else if (q.lijn === 20) g.fillRect(x - 1.5, Y + 8, 3, 12); }
+      bord(g, a + 6, Y + h * .09, 90, 40, "0"); bord(g, z - 10, Y + h * .09, 110, 40, nl(q.lijn));
+      const wil = s.px == null ? b / 2 : s.px; s.sx = s.sx == null ? wil : s.sx + (wil - s.sx) * .2; const hang = top + M * 2.4 + 10 + Math.sin(tijd * 2) * 6, f = s.fase === "gaat" ? s.f : na ? 1 : 0, y = hang + (Y - M * .75 - hang) * f, sw = na ? 0 : Math.sin(tijd * 2.2) * .07;
+      if (s.fase === "kies" && s.mik >= 0) { g.setLineDash([3, 12]); g.lineWidth = 5; g.lineCap = "round"; g.strokeStyle = "rgba(43,27,77,.4)"; g.beginPath(); g.moveTo(s.sx, y + M); g.lineTo(s.sx, Y); g.stroke(); g.setLineDash([]); }
+      if (na) { const x = a + (z - a) * q.ans / q.lijn, u = glad(Math.min(1, s.f * 2)); g.fillStyle = "#2b1b4d"; g.fillRect(x - 3, Y - 70 * u, 6, 70 * u + 12); g.fillStyle = "#e0383e"; g.beginPath(); g.moveTo(x, Y - 72 * u); g.lineTo(x + 40, Y - 58 * u); g.lineTo(x, Y - 44 * u); g.fill(); bord(g, grens(70, x, b - 70), Y + h * .09, 130, 44, q.t, true); }
+      schim(g, s.sx, Y + 8, M * (.5 + f * .4)); g.save(); g.translate(s.sx, y); g.rotate(sw); if (!na) { g.strokeStyle = "#2b1b4d"; g.lineWidth = 2.5; for (const i of [-1, -.35, .35, 1]) { g.beginPath(); g.moveTo(i * M * 1.25, -M * 1.35); g.lineTo(i * M * .3, -M * .3); g.stroke(); } for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? "#fff" : "#e0383e"; g.beginPath(); g.moveTo(0, -M * 2.6); g.quadraticCurveTo((i - 2.5) * M * .62, -M * 2.5, (i - 2.5) * M * .52, -M * 1.3); g.quadraticCurveTo((i - 2) * M * .52, -M * 1.5, (i - 1.5) * M * .52, -M * 1.3); g.quadraticCurveTo((i - 1.5) * M * .62, -M * 2.5, 0, -M * 2.6); g.fill(); } }
+      g.drawImage(s.held, -M, -M * 1.05 - (s.fase === "goed" ? Math.abs(Math.sin(s.f * 9)) * M * .4 : 0), M * 2, M * 2); g.restore(); s.knal = [s.sx, Y - M];
     } },
   ringen: { n: 3, gaat: .7,
     waar: (s, x) => grens(0, Math.floor(x / (s.b / s.opts.length)), s.opts.length - 1),
@@ -134,7 +154,7 @@ const LESSPEL = {
       g.fillStyle = "#93b9cf"; g.beginPath(); g.moveTo(-b, H); for (let i = -8; i < 18; i++) g.lineTo((i + .5) * b * .1 - (s.bx - b / 2) * .15, H - (i % 2 ? h * .03 : h * .08)); g.lineTo(b * 2, H); g.fill();
       const v2 = s.fase === "gaat" || s.fase === "goed" ? 9 : 3; s.weg = (s.weg || 0) + v2 / 60; g.fillStyle = "rgba(255,255,255,.18)"; for (let i = 0; i < 10; i++) { const a = i * 2 - s.weg % 2 + .4; if (a < .35) continue; const y1 = H + h * .5 / a, y2 = H + h * .5 / (a + 1); g.fillRect(-b, y2, b * 3, y1 - y2); } g.restore();
       const teken = (o, i) => { const mij = i === s.i, d = mij && s.fase === "gaat" ? glad(s.f) : mij && s.fase === "goed" ? 1 + s.f * 1.6 : 0, sch = (s.fase === "in" ? .2 + .8 * glad(s.f) : 1) * (1 + d * 1.1), x0 = B * (i + .5), x = x0, y = H + Math.sin(tijd * 1.8 + i * 2) * 6 + d * R * .5, r = R * sch; g.globalAlpha = s.fase === "goed" ? mij ? Math.max(0, 1 - s.f * 1.6) : Math.max(0, 1 - s.f * 2) : s.fase === "fout" && i !== s.juist ? .35 : 1;
-        for (const [k, l] of [["#2b1b4d", .24], [doel === i ? "#ffc928" : "#ff8a3c", .16], ["rgba(255,255,255,.55)", .04]]) { g.strokeStyle = k; g.lineWidth = r * l; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } if (!(mij && s.fase === "goed")) bord(g, x, y, r * 1.7, r * .72, o, doel === i || s.fase === "fout" && i === s.juist); g.globalAlpha = 1; };
+        for (const [k, l] of [["#2b1b4d", .24], [doel === i ? "#ffc928" : "#ff8a3c", .16], ["rgba(255,255,255,.55)", .04]]) { g.strokeStyle = k; g.lineWidth = r * l; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } if (!(mij && s.fase === "goed")) bord(g, x, y, r * 1.7, r * .72, o, s.fase === "fout" ? i === s.juist : doel === i); g.globalAlpha = 1; };
       s.opts.forEach(teken); const f = s.fase === "gaat" ? glad(s.f) : s.fase === "goed" ? 1 - glad(s.f) : s.fase === "fout" ? Math.max(0, 1 - s.f * 2) : 0, py = h - P * 1.5 + (H + R * .6 - h + P * 1.5) * f, k = 1 - f * .35;
       schim(g, s.bx, h - P * .25, P * 1.3 * k, .2); g.save(); g.translate(s.bx, py + Math.sin(tijd * 2.4) * 4); g.rotate(kantel + (s.fase === "fout" ? Math.sin(s.f * 22) * .2 : 0)); g.scale(k, k); g.fillStyle = "#b3262c"; g.beginPath(); g.ellipse(0, P * .27, P * 1.8, P * .17, 0, 0, 7); g.fill(); g.fillStyle = "#e0383e"; g.beginPath(); g.ellipse(0, P * .22, P * 1.75, P * .1, 0, 0, 7); g.fill(); bol(g, 0, P * .2, P * .52, "#ff8b80", "#d0303a"); g.drawImage(s.held, -P * .72, -P * 1.12, P * 1.44, P * 1.44); g.fillStyle = "#d8343b"; g.beginPath(); g.arc(0, P * .38, P * .5, -.15, Math.PI + .15); g.fill(); g.fillStyle = "#ffc928"; g.fillRect(-P * .62, P * .3, P * 1.24, P * .1); g.fillStyle = "#b3262c"; g.fillRect(-P * .6, P * .68, P * 1.2, P * .13); g.fillStyle = "#1f6fe0"; g.fillRect(-P * .08, P * .34, P * .16, P * .5); g.restore();
       s.knal = [B * (Math.max(0, s.i) + .5), H];
@@ -148,7 +168,7 @@ function startLes(id, el, o) {
   let uit = false, vorig = 0, duurF = 1, vast = false, vonk = []; const zet = (fase, d) => { s.fase = fase; duurF = d; s.f = 0; };
   aanraak(c, (n, x, y) => {
     if (uit || s.fase !== "kies" && s.fase !== "in") return; s.x = x; s.y = y;
-    if (n === "op") { if (vast && s.fase === "kies" && s.mik >= 0) { s.i = s.mik; zet("gaat", L.gaat); o.toon([[300, 0, .08], [460, .07, .12]]); } vast = false; return; }
+    if (n === "op") { if (vast && s.fase === "kies" && s.mik >= 0) { s.i = s.mik; if (L.oordeel) s.juist = L.oordeel(s) ? 0 : 9; zet("gaat", L.gaat); o.toon([[300, 0, .08], [460, .07, .12]]); } vast = false; return; }
     if (n === "neer") vast = true; if (!vast) return; const m = y < s.top - 10 ? -1 : L.waar(s, x, y); if (m !== s.mik && m >= 0) o.toon([[520 + m * 60, 0, .05]]); s.mik = m;
   });
   const frame = nu => {
@@ -158,7 +178,7 @@ function startLes(id, el, o) {
       if (L.stap) L.stap(s, dt);
       if (s.f >= 1) {
         if (s.fase === "in") zet("kies", 1);
-        else if (s.fase === "gaat") { const goed = s.i === s.juist; zet(goed ? "goed" : "fout", goed ? 1.05 : .9); if (goed) for (let i = 0; i < 22; i++) vonk.push({ x: s.knal[0], y: s.knal[1], vx: (Math.random() - .5) * 520, vy: -Math.random() * 480, r: 6 + Math.random() * 9, t: 1 }); o.kies(s.opts[s.i]); }
+        else if (s.fase === "gaat") { const goed = s.i === s.juist; zet(goed ? "goed" : "fout", goed ? 1.05 : .9); if (goed) for (let i = 0; i < 22; i++) vonk.push({ x: s.knal[0], y: s.knal[1], vx: (Math.random() - .5) * 520, vy: -Math.random() * 480, r: 6 + Math.random() * 9, t: 1 }); o.kies(L.oordeel && !goed ? null : s.opts[s.i]); }
         else if (s.fase === "goed") { s.fase = "rust"; o.verder(); } else if (s.fase === "fout") { s.f = .999; if (!s.gemeld) { s.gemeld = 1; o.uitleg(); } }
       }
       if (s.fase !== "rust" && held.complete && held.naturalWidth) { g.globalAlpha = 1; L.teken(s); vonk = vonk.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.t -= dt; if (p.t > 0) { g.globalAlpha = Math.min(1, p.t * 2); tekenSter(g, p.x, p.y, p.r); g.globalAlpha = 1; } return p.t > 0; }); }
@@ -166,5 +186,5 @@ function startLes(id, el, o) {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  return { vraag(opts, juist, nr) { s.top = o.top(); s.opts = opts; s.juist = opts.indexOf(juist); s.nr = nr; s.mik = -1; s.i = -1; s.gemeld = 0; vast = false; if (L.nieuw) L.nieuw(s); zet("in", .5); }, stop() { uit = true; }, s };
+  return { vraag(opts, juist, nr, q) { s.q = q; s.top = o.top(); s.opts = opts; s.juist = opts.indexOf(juist); s.nr = nr; s.mik = -1; s.i = -1; s.gemeld = 0; vast = false; if (L.nieuw) L.nieuw(s); zet("in", .5); }, stop() { uit = true; }, s };
 }

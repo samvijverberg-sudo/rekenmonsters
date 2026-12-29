@@ -189,12 +189,27 @@ function levels(r, k) {
   }
   return uit;
 }
+// Gespreid herhalen: stats[key] = [gedaan, goed, reeks, dagnummer waarop de opgave terugkomt, hoe vaak al onthouden]
+const WACHT = [1, 3, 7, 16, 35], dagNr = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const aanDeBeurt = st => st[3] == null || st[3] <= dagNr();
+function onthoud(st, goed) { // alleen een goed antwoord op of na de afgesproken dag telt als onthouden
+  if (!goed) { st[4] = 0; st[3] = dagNr() + 1; } else if (aanDeBeurt(st)) { st[4] = Math.min(WACHT.length, (st[4] || 0) + 1); st[3] = dagNr() + WACHT[st[4] - 1]; }
+}
+function dagMix(src, n, stats) { // n opgaven door elkaar: eerst wat vandaag terug moet komen, hoogstens 3 van één soort en nooit twee dezelfde soorten na elkaar als het anders kan
+  const pool = new Map(); src.forEach(s => { for (let i = 0; i < 40; i++) { const q = s.g(); if (!pool.has(q.key)) pool.set(q.key, q); } });
+  const w = q => { const st = stats[q.key]; return Math.random() + (!st ? 0 : st[2] < 0 ? 5 : aanDeBeurt(st) ? 3 : -2); }, telt = {}, uit = [], over = [];
+  [...pool.values()].map(q => ({ q, w: w(q) })).sort((a, b) => b.w - a.w).forEach(({ q }) => { if (uit.length < n && (telt[q.cat] || 0) < 3) { telt[q.cat] = (telt[q.cat] || 0) + 1; uit.push(q); } else over.push(q); });
+  while (uit.length < n && over.length) uit.push(over.shift());
+  while (uit.length < n) uit.push(pick(src).g());
+  const rij = []; let rest = shuffle(uit); while (rest.length) { const v = rij.length ? rij[rij.length - 1].cat : "", tel = c => rest.filter(q => q.cat === c).length, k = rest.filter(q => q.cat !== v).sort((a, b) => tel(b.cat) - tel(a.cat))[0] || rest[0]; rij.push(k); rest = rest.filter(q => q !== k); }
+  return rij;
+}
 // Kies n vragen; wat eerder fout ging komt vaker terug.
 function kies(src, n, stats) {
   const pool = new Map();
   src.forEach(s => { for (let i = 0; i < 60; i++) { const q = s.g(); if (!pool.has(q.key)) pool.set(q.key, { q, s }); } });
   const uit = [], telt = new Map(), max = Math.ceil(n / src.length);
-  const kand = shuffle([...pool.values()]).map(x => { const st = stats[x.q.key]; return { ...x, w: Math.random() * (st ? st[2] <= 0 ? 5 : st[2] < 3 ? 1.6 : .8 : 1.3) }; }).sort((a, b) => b.w - a.w);
+  const kand = shuffle([...pool.values()]).map(x => { const st = stats[x.q.key]; return { ...x, w: Math.random() * (st ? st[2] <= 0 ? 5 : aanDeBeurt(st) ? 2.4 : .5 : 1.3) }; }).sort((a, b) => b.w - a.w);
   for (const c of kand) if (uit.length < n && (telt.get(c.s) || 0) < max) { uit.push(c.q); telt.set(c.s, (telt.get(c.s) || 0) + 1); }
   while (uit.length < n) uit.push(pick(src).g()); // kleine sets (12 hele uren) herhalen
   const t = uit.filter(q => q.lees).sort((a, b) => a.key < b.key ? -1 : 1); // vragen over dezelfde tekst bij elkaar

@@ -24,3 +24,13 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken 
 2. Vul de koppelcode op elke iPad in bij **Voortgang**. De code werkt 24 uur.
 
 Na elk level stuurt de iPad voornaam, niveau en resultaten naar een Cloudflare Worker (`server/worker.js`, naam `leermonsters-meekijk`, KV-binding `GEZIN`, rate limits `RL` en `RLNIEUW`). Een iPad kan alleen insturen, niet meelezen. Gegevens verdwijnen met **Alles online wissen**, of vanzelf na 400 dagen zonder gebruik.
+
+## Waarom het zo werkt
+
+Keuzes en waar ze op steunen. Het zijn aanwijzingen uit onderzoek, geen bewijs dat deze app werkt.
+
+- **Zelf ophalen en spreiden.** Opgaven komen na 1, 3, 7, 16 en 35 dagen terug; na een fout de volgende dag. De "Schat van vandaag" mengt ze door elkaar. Oefenen door jezelf te toetsen en gespreid oefenen kregen de hoogste waardering in [Dunlosky e.a. (2013)](https://www.aft.org/ae/fall2013/dunlosky); in groep 4 werkte [tafels ophalen beter dan opzeggen](https://research.ou.nl/en/publications/the-effect-of-retrieval-practice-on-fluently-retrieving-multiplic/) (48 kinderen). De precieze dagen zijn een eigen keuze.
+- **Uitleg met een tekening na een fout.** De informatie in feedback doet ertoe: [Wisniewski, Zierer en Hattie (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6987456). Tekeningen en de getallenlijn staan in de [WWC-praktijkgids rekenen](https://ies.ed.gov/ncee/wwc/PracticeGuide/26).
+- **Getallenlijn (Parachute).** Goed schatten op de lijn hangt samen met rekenprestaties: [Schneider e.a. (2018)](https://www.uni-trier.de/fileadmin/fb1/prof/PSY/PAE/Team/Schneider/SchneiderEtAl2018.pdf). Dat is samenhang, geen bewezen oorzaak.
+- **Woorden bouwen uit klanken (Woordtrein).** Klanken aan letters koppelen en woorden schrijven en lezen: [WWC-praktijkgids lezen](https://ies.ed.gov/ncee/wwc/PracticeGuide/21).
+- **De opgave zit in het spel zelf.** In [Habgood en Ainsworth (2011)](https://nottingham-repository.worktribe.com/output/23577510) leerden kinderen meer van zo'n rekenspel en speelden ze het vrijwillig langer (kleine studies).
