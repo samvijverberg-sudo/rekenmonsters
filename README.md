@@ -11,7 +11,9 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken,
 - Iedere speler ontwerpt een eigen monster; bijzondere onderdelen komen vrij door monsters te vangen, kostuums door punten te verdienen.
 - Acht leerspellen (`leerspel.js`) gebruiken dezelfde opgaven als de levels: vliegen, gooien, zoeken, stuiteren of springen naar het goede antwoord. In elke wereld speel je er hoogstens drie levels mee (plaatje van een spelcomputer op de kaart).
 - Elk spel in de Speelhal heeft tien niveaus (`w.n`). Hogere niveaus open je met sleutels, en die verdien je alleen met leren: een nieuw monster, een stap in je doel of een extra lastig gevecht. Groep 3 begint op niveau 1, groep 5 op niveau 3.
-- Mijn doel (`doelen.js`): het kind kiest zelf wat het wil leren, zoals de tafel van 12. Elk doel is een trap. Bij 8 van de 10 goed ga je een stap omhoog, bij minder dan 5 een stap terug. Gehaalde stappen komen terug in de Schat van vandaag.
+- Mijn doel (`doelen.js`): het spel kiest zelf een doel: wat het minst goed gaat, op een stap die past. Zelf kiezen, zoals de tafel van 12, kan ook.
+- Niveau (`schatting.js`): start is de groep. Na elk antwoord schuift per vak een schatting; na een level stapt het spel zo nodig een groep omhoog of omlaag.
+- Trappen: Elk doel is een trap. Bij 8 van de 10 goed ga je een stap omhoog, bij minder dan 5 een stap terug. Gehaalde stappen komen terug in de Schat van vandaag.
 - Dit kan ik al: het kind ziet zelf wat het beheerst, met een tafelkaart. Een level met drie sterren stelt iets nieuws of "extra lastig" voor. Is alles gehaald, dan kun je naar de levels van de volgende groep.
 - Spellen gaan open door monsters te vangen: vliegen (1), verstoppertje (2), bowlen (3), duikplank (4), achtbaan (6), springavontuur (8), piloot (11). Punten geven kostuums.
 - iPad-tijd verdienen kan per kind aan; dan is 15 minuten een bon. Een ouder geeft de tijd via Schermtijd; de app blokkeert zelf niets.
