@@ -9,7 +9,7 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken 
 - Rekenen en klok: 24 levels per niveau in 4 werelden. Lezen: 12 levels in 2 werelden, van losse woorden tot teksten begrijpen. Bij 70% meteen goed vang je het monster. Fouten krijgen uitleg en komen vaker terug.
 - Elk verslagen monster geeft 30 seconden Speelhal (per kind in te stellen). Het kind kiest zelf een spel; tijd die over is blijft bewaard.
 - Iedere speler ontwerpt een eigen monster; bijzondere onderdelen komen vrij door monsters te vangen, kostuums door punten te verdienen.
-- Acht leerspellen (`leerspel.js`) gebruiken dezelfde opgaven als de levels: vliegen, gooien, zoeken, stuiteren of springen naar het goede antwoord. Ze staan op een eigen tabblad Leerspellen, los van de Speelhal. Altijd open, kosten geen speeltijd; bij 7 van de 10 goed verdien je seconden. Antwoorden tellen mee in de voortgang.
+- Acht leerspellen (`leerspel.js`) gebruiken dezelfde opgaven als de levels: vliegen, gooien, zoeken, stuiteren of springen naar het goede antwoord. Ze horen bij Rekenen en klok of bij Lezen (knop Leerspellen op de kaart), los van de Speelhal. Altijd open, kosten geen speeltijd; bij 7 van de 10 goed verdien je seconden. Antwoorden tellen mee in de voortgang.
 - Spellen gaan open door monsters te vangen: vliegen (1), verstoppertje (2), bowlen (3), duikplank (4), achtbaan (6), springavontuur (8), piloot (11). Punten geven kostuums.
 - iPad-tijd verdienen kan per kind aan; dan is 15 minuten een bon. Een ouder geeft de tijd via Schermtijd; de app blokkeert zelf niets.
 - Voorlezen gebruikt de Nederlandse stem van het toestel. Is die er niet, dan flitst het woord kort in beeld.
