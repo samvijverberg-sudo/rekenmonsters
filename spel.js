@@ -10,11 +10,11 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catc
 let kid = null, F = null, form = null;
 const zorg = (o, k, v) => o[k] || (o[k] = v);
 const kaart = (k, pad = k.pad) => zorg(k.maps, pad === "l" ? `L${k.l}` : `${k.r}-${k.k}`, {});
-const LV = {}; // de levels per groep; twee per wereld speel je als leerspel
+const LV = {}; // de levels per groep; hoogstens drie per wereld speel je als leerspel, het eerste level is altijd een gevecht
 const lijst = (k, pad = k.pad) => { const s = pad === "l" ? "L" + k.l : k.r + "-" + k.k; return LV[s] || (LV[s] = metSpel(pad === "l" ? leesLevels(k.l) : levels(k.r, k.k), pad)); };
 function metSpel(lv, pad) {
   const rond = LEER.filter(x => !x.pad).map(x => x.id); let nr = 0;
-  for (let w = 0; w < lv.length / 6; w++) { let n = 0; for (const j of pad === "l" ? [1, 3, 2, 4] : [2, 1, 4, 3]) { const l = lv[w * 6 + j]; if (n > 1 || l.src[0].tekst) continue; let ok = 0; for (let i = 0; i < 40; i++) if (pastLes(l.src[0].g())) ok++; if (ok > 36) { l.spel = pad === "l" && /klank/.test(l.l) ? "bouw" : rond[nr++ % rond.length]; n++; } } }
+  for (let w = 0; w < lv.length / 6; w++) { let n = 0; for (const j of pad === "l" ? [1, 3, 4, 2] : [2, 1, 4, 3]) { const l = lv[w * 6 + j]; if (n > 2 || l.src[0].tekst) continue; let ok = 0; for (let i = 0; i < 40; i++) if (pastLes(l.src[0].g())) ok++; if (ok > 36) { l.spel = pad === "l" && /klank/.test(l.l) ? "bouw" : rond[nr++ % rond.length]; n++; } } }
   return lv;
 }
 const DPAK = DEEL.length - 1; // laatste tabblad: kostuums, op punten
