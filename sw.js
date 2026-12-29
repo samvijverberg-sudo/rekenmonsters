@@ -1,5 +1,5 @@
 // Leermonsters offline cache. Verhoog VERSION bij elke nieuwe versie van de app.
-const VERSION = "rekenmonsters-v26";
+const VERSION = "rekenmonsters-v27";
 const STEM = "rekenmonsters-stem1"; // voorgelezen zinnen veranderen nooit: één keer ophalen is genoeg
 const FILES = ["./", "index.html", "vragen.js", "lezen.js", "beeld.js", "monsters.js", "iconen.js", "verhaal.js", "voortgang.js", "spelletjes.js", "leerspel.js", "doelen.js", "stemlijst.js", "stemspeler.js", "spel.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 self.addEventListener("install", e => {

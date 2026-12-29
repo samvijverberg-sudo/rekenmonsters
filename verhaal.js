@@ -1,7 +1,7 @@
 "use strict";
 // Het verhaal: een storm blies alles voor het grote monsterfeest weg. In elke wereld krijg je iets terug.
-const DING = [["appel", "appels", "🍎"], ["schelp", "schelpen", "🐚"], ["lampion", "lampions", "🏮"], ["ster", "sterren", "⭐"], ["brief", "brieven", "✉️"], ["boek", "boeken", "📕"]];
-const SCHAT = [["de taart", "🎂"], ["de slingers", "🎀"], ["de lampjes", "💡"], ["de muziek", "🎵"], ["de uitnodigingen", "💌"], ["het feestboek", "📖"]];
+const DING = [["appel", "appels", "🍎"], ["schelp", "schelpen", "🐚"], ["lampion", "lampions", "🏮"], ["ster", "sterren", "⭐"], ["brief", "brieven", "✉️"], ["boek", "boeken", "📕"], ["klokje", "klokjes", "⏰"]];
+const SCHAT = [["de taart", "🎂"], ["de slingers", "🎀"], ["de lampjes", "💡"], ["de muziek", "🎵"], ["de uitnodigingen", "💌"], ["het feestboek", "📖"], ["de ballonnen", "🎈"]];
 const hoeveel = (n, d) => `${n} ${n === "1" ? d[0] : d[1]}`;
 
 const BEGIN = [
@@ -15,7 +15,8 @@ const LAND = [
   "Dit is Vonkenberg. Hier zijn de lampjes. Pas op, het is er warm!",
   "Dit is Sterrenruim. De muziek zweeft hier rond tussen de sterren.",
   "Dit zijn de Letterduinen. De uitnodigingen liggen in het zand. Wie kan ze lezen?",
-  "Dit is de Boekenberg. Hier ligt het feestboek, helemaal bovenaan!"
+  "Dit is de Boekenberg. Hier ligt het feestboek, helemaal bovenaan!",
+  "Dit is Klokkendal. De ballonnen hangen hier aan de grote toren!"
 ];
 const OPDRACHT = { // M = het monster, D = de dingen van deze wereld
   plus: "Ik heb D gevonden, en jij ook. Tel ze bij elkaar op, dan mogen ze mee naar het feest!",
@@ -52,12 +53,13 @@ function scenes(i, l, w, nieuw) { // wat er vóór een level te zien is
   const d = DING[w], uit = nieuw ? BEGIN.slice() : [];
   if (i % 6 === 0) uit.push({ t: LAND[w], e: d[2], wie: "me" });
   uit.push(l.boss ? { t: `Ha! Ik ben de baas hier. Ik heb ${SCHAT[w][0]}. Win van mij, dan geef ik alles terug!`, e: SCHAT[w][1], wie: "foe" }
-    : { t: OPDRACHT[levelIcoon(l, w > 3 ? "l" : "r")].replace(/\bD\b/g, d[1]), e: d[2], wie: "foe" });
+    : { t: OPDRACHT[levelIcoon(l, vakVan("l").w.includes(w) ? "l" : "r")].replace(/\bD\b/g, d[1]), e: d[2], wie: "foe" });
   return uit;
 }
 function slot(naam, l, w) { // na de eerste keer winnen
   if (!l.boss) return `${naam} geeft de ${DING[w][1]} terug en gaat mee naar het feest.`;
-  return w === 3 ? "Je hebt de muziek terug. Nu kan het monsterfeest beginnen!" : w === 5 ? "Je hebt het feestboek terug. Wat een lezer ben jij!" : `Je hebt ${SCHAT[w][0]} terug! Op naar ${WERELD[w + 1]}.`;
+  const rij = VAKKEN.find(v => v.w.includes(w)).w, na = rij[rij.indexOf(w) + 1];
+  return na == null ? `Je hebt ${SCHAT[w][0]} terug! ${w === 5 ? "Wat een lezer ben jij!" : "Nu kan het monsterfeest beginnen!"}` : `Je hebt ${SCHAT[w][0]} terug! Op naar ${WERELD[na]}.`;
 }
 // zinnetje bij een kale som; plaatjes alleen bij kleine getallen
 function bijSom(q, w, plaatjes) {
