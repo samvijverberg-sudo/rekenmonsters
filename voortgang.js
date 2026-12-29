@@ -9,7 +9,7 @@ const VAK = [["Rekenen", c => !/^(Klok|Lezen):/.test(c)], ["Klokkijken", c => /^
 const kortCat = n => n.replace(/^(Klok|Lezen): /, "");
 function samenvatting(k) {
   const w = week(k), z = Object.entries(k.cats || {}).filter(c => c[1][0] >= 5 && c[1][1] / c[1][0] < .7).map(c => kortCat(c[0])).slice(0, 3);
-  return (w.n ? `Afgelopen 7 dagen: ${w.n} opgaven, ${Math.round(w.ok / w.n * 100)}% meteen goed, ${w.min} minuten verdiend.` : "Nog niets geoefend deze week.") + (z.length ? ` Nu lastig: ${esc(z.join(", "))}.` : "");
+  return (w.n ? `Afgelopen 7 dagen: ${w.n} opgaven, ${Math.round(w.ok / w.n * 100)}% meteen goed${w.min ? `, ${w.min} minuten iPad-tijd verdiend` : ""}.` : "Nog niets geoefend deze week.") + (z.length ? ` Nu lastig: ${esc(z.join(", "))}.` : "");
 }
 function rapport(k) {
   const cats = Object.entries(k.cats || {}).filter(c => c[1][0] >= 3).map(([n, [a, g]]) => [n, Math.min(100, Math.round(g / a * 100))]).sort((a, b) => a[1] - b[1]);
