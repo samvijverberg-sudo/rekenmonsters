@@ -3,7 +3,7 @@
 // w = {b, h, g (tekenvlak), held (plaatje), scoor(n), klaar(), toon}
 const HAL = [
   { id: "vlieg", naam: "Vliegen", nodig: 1, uitleg: "Houd je vinger op het scherm om te stijgen. Laat los om te dalen. Pak sterren en ontwijk de donderwolken!", eenheid: "sterren" },
-  { id: "zoek", naam: "Verstoppertje", nodig: 2, uitleg: "Kijk goed waar de monsters zich verstoppen. Tik dan op de juiste plek om ze te vinden!", eenheid: "gevonden" },
+  { id: "zoek", naam: "Verstoppertje", nodig: 2, uitleg: "Kijk waar de monsters zich verstoppen. Dan gaat het licht uit! Sleep je zaklamp en laat los op een schuilplek. Pas op voor het spook!", eenheid: "gevonden" },
   { id: "bowl", naam: "Bowlen", nodig: 3, uitleg: "Veeg met je vinger omhoog om de bal te gooien. Een strike geeft 10 extra!", eenheid: "punten" },
   { id: "duik", naam: "Duikplank", nodig: 4, uitleg: "Tik als het balkje groen is, dan spring je hoog. Houd in de lucht je vinger vast om salto's te maken. Laat op tijd los, zodat je recht in het water komt!", eenheid: "punten" },
   { id: "baan", naam: "Achtbaan", nodig: 6, uitleg: "Tik om te springen. Pak sterren, spring over de gaten en houd je vast in de looping!", eenheid: "sterren" },
@@ -145,32 +145,50 @@ const SPEL = {
   },
 
   zoek(w) {
-    // monsters rennen naar een schuilplek; tik op de plek waar er een zit
-    const { b, h, g } = w, breed = b > h, kol = breed ? 4 : 2, rij = breed ? 2 : 4, m = Math.min(b / kol, h * .74 / rij), R = m * .38;
-    const plek = []; for (let r = 0; r < rij; r++) for (let k = 0; k < kol; k++) plek.push({ x: b * (k + .5 + (r % 2 ? .08 : -.08)) / kol, y: h * .36 + h * .6 * (r + .35) / rij, soort: (r * 3 + k) % 3, schud: 0, wie: null, leeg: 0 });
-    let ronde = 0, fase = "ren", t = 0, wie = [], boos = 0;
-    const nieuw = () => { ronde++; fase = "ren"; t = 0; const over = plek.slice().sort(() => Math.random() - .5); plek.forEach(p => { p.wie = null; p.leeg = 0; }); wie = []; for (let i = 0; i < Math.min(4, 1 + Math.ceil(ronde / 2)); i++) { const p = over[i], x = { img: i === 0 ? w.held : w.plaat(3 + Math.floor(Math.random() * 24)), p, start: i * .22, x: b / 2 + (i - 1.5) * R, y: h * .28, pop: 0 }; p.wie = x; wie.push(x); } };
+    // verstoppertje in het donker: sleep de zaklamp, laat los op een schuilplek. Pas op voor het spook!
+    const { b, h, g } = w, breed = b > h, kol = breed ? 4 : 2, rij = breed ? 2 : 4, m = Math.min(b / kol, h * .74 / rij), R = m * .38, LAMP = Math.min(b, h) * .27;
+    const plek = []; for (let r = 0; r < rij; r++) for (let k = 0; k < kol; k++) plek.push({ x: b * (k + .5 + (r % 2 ? .08 : -.08)) / kol, y: h * .36 + h * .6 * (r + .35) / rij, soort: (r * 3 + k) % 3, schud: 0, wie: null, leeg: 0, licht: 0 });
+    const lamp = { x: b / 2, y: h * .6, aan: 1 }, spook = { x: -R * 2, y: h * .5, t: 0, weg: 4 }; let ronde = 0, fase = "ren", t = 0, wie = [], schrik = 0, hart = 0, tekst = "", max = 15, donker = 0, neer = false, ooit = false;
+    const kies = a => a[Math.floor(Math.random() * a.length)], over = () => wie.filter(q => !q.pop), bij = (x, y) => plek.find(q => Math.abs(q.x - x) < R * 1.25 && y > q.y - R * 1.5 && y < q.y + R * 1.1);
+    const nieuw = () => {
+      ronde++; fase = "ren"; t = 0; tekst = ""; hart = 0; max = Math.max(9, 16 - ronde); const vrij = plek.slice().sort(() => Math.random() - .5); plek.forEach(p => { p.wie = null; p.leeg = 0; p.licht = 0; }); wie = [];
+      for (let i = 0; i < Math.min(4, 1 + Math.ceil(ronde / 2)); i++) { const p = vrij[i], x = { img: i === 0 ? w.held : w.plaat(3 + Math.floor(Math.random() * 24)), goud: i > 0 && Math.random() < .3, p, start: i * .22, x: b / 2 + (i - 1.5) * R, y: h * .28, pop: 0, sluip: 0, van: null }; p.wie = x; wie.push(x); }
+    };
     nieuw();
+    const zoekt = () => fase === "zoek" && schrik <= 0;
     return {
-      neer(x, y) {
-        if (fase !== "zoek") return; const p = plek.find(q => Math.abs(q.x - x) < R * 1.25 && y > q.y - R * 1.5 && y < q.y + R * 1.1); if (!p || p.leeg) return;
-        if (p.wie && !p.wie.pop) { p.wie.pop = .01; w.scoor(1); w.toon([[660, 0, .08], [990, .08, .14]]); if (wie.every(q => q.pop)) { fase = "klaar"; t = 0; } }
-        else if (!p.wie) { p.schud = .5; p.leeg = 1; w.toon([[190, 0, .15]], "sine"); }
+      get fase() { return fase; }, plek, spook, lamp, // voor de test
+      neer(x, y) { neer = true; lamp.x = x; lamp.y = y; }, beweeg(x, y) { if (neer) { lamp.x = x; lamp.y = y; } },
+      op() {
+        if (!neer) return; neer = false; if (!zoekt()) return; const p = bij(lamp.x, lamp.y); if (!p || p.leeg) return; ooit = true;
+        if (p.wie && !p.wie.pop && !p.wie.sluip) {
+          const q = p.wie; q.pop = .01; w.scoor(q.goud ? 3 : 1); w.toon([[660, 0, .08], [990, .08, .14]]);
+          if (!over().length) { fase = "klaar"; t = 0; tekst = "Allemaal gevonden!"; w.toon([[784, .2, .1], [988, .3, .1], [1318, .4, .25]]); }
+        } else if (!p.wie) { p.schud = .5; p.leeg = 1; w.toon([[190, 0, .15]], "sine"); }
       },
       stap(dt) {
-        t += dt; plek.forEach(p => { p.schud = Math.max(0, p.schud - dt); });
-        const duur = Math.max(.75, 1.25 - ronde * .06);
-        if (fase === "ren") { for (const q of wie) { const f = Math.max(0, Math.min(1, (t - .35 - q.start) / duur)); q.f = f; } if (t > .5 + duur + wie.length * .22) { fase = "zoek"; t = 0; } }
-        else if (fase === "zoek") { if (t > 2.2) { t = 0; const q = wie.filter(z => !z.pop)[0]; if (q) q.p.schud = .5; } } // na even wachten beweegt een struik
-        else if (t > .9) nieuw();
-        for (const q of wie) if (q.pop) q.pop = Math.min(1, q.pop + dt * 4);
+        t += dt; const duur = Math.max(.75, 1.25 - ronde * .06), wil = fase === "klaar" ? 0 : fase === "ren" ? ronde === 1 ? .25 : Math.min(.75, .4 + ronde * .06) : .95; donker += (wil - donker) * Math.min(1, dt * 3.5);
+        plek.forEach(p => { p.schud = Math.max(0, p.schud - dt); const aan = zoekt() && Math.hypot(p.x - lamp.x, p.y - lamp.y) < LAMP * .75; p.licht = aan ? p.licht + dt : 0; if (aan && p.wie && !p.wie.pop && p.licht > .35 && p.licht - dt <= .35) { p.schud = .3; w.toon([[1180, 0, .04], [1400, .06, .04]], "sine"); } });
+        for (const q of wie) { if (q.pop) q.pop = Math.min(1, q.pop + dt * 4); if (q.sluip) { q.sluip = Math.min(1, q.sluip + dt / 1.1); if (q.sluip === 1) q.sluip = 0; } }
+        if (schrik > 0) { schrik -= dt; return; }
+        if (fase === "ren") { for (const q of wie) q.f = Math.max(0, Math.min(1, (t - .35 - q.start) / duur)); if (t > .5 + duur + wie.length * .22) { fase = "zoek"; t = 0; spook.weg = ronde === 1 ? 99 : 1.5; } }
+        else if (fase === "zoek") {
+          const rest = max - t; hart -= dt; if (rest < 6 && hart <= 0) { hart = rest < 3 ? .42 : .8; w.toon([[72, 0, .09], [60, .13, .09]], "sine"); } // hartslag
+          if (rest <= 0) { fase = "weg"; t = 0; tekst = "Ontsnapt!"; w.toon([[330, 0, .15], [247, .15, .3]], "sine"); return; }
+          if (ronde > 2 && Math.random() < dt * .22) { const q = kies(over().filter(z => !z.sluip)), naar = kies(plek.filter(p => !p.wie && Math.hypot(p.x - lamp.x, p.y - lamp.y) > LAMP)); if (q && naar && q.p.licht === 0) { q.van = q.p; q.p.wie = null; naar.wie = q; naar.leeg = 0; q.p = naar; q.sluip = .01; } } // een monster sluipt naar een andere plek
+          if (spook.weg > 0) { spook.weg -= dt; if (spook.weg <= 0) { spook.kant = Math.random() < .5 ? 1 : -1; spook.x = spook.kant > 0 ? -R : b + R; spook.y = h * (.35 + Math.random() * .5); spook.t = 0; w.toon([[420, 0, .25], [360, .2, .3]], "sine"); } }
+          else { spook.t += dt; spook.x += spook.kant * b * (.13 + Math.min(ronde, 8) * .012) * dt; spook.y += Math.cos(spook.t * 1.7) * h * .1 * dt; if (spook.x < -R * 1.5 || spook.x > b + R * 1.5) spook.weg = 2 + Math.random() * 2;
+            if (Math.hypot(spook.x - lamp.x, spook.y - lamp.y) < R * 1.25) { schrik = 1.3; neer = false; spook.weg = 3; w.toon([[620, 0, .12], [180, .1, .5]], "sawtooth"); } }
+        } else if (t > 1.1) nieuw();
       },
       teken() {
         g.fillStyle = verloop(g, h, "#8edcf2", "#fdf3c4"); g.fillRect(0, 0, b, h); heuvels(g, b, h, 40, h * .26, h * .03, .006, "#b5dfa0"); heuvels(g, b, h, 200, h * .34, h * .02, .008, "#86c765");
-        const poppetje = (q, x, y, s) => g.drawImage(q.img, x - R * s, y - R * 1.7 * s, R * 2 * s, R * 2 * s);
+        const poppetje = (q, x, y, s) => { if (q.goud) { g.fillStyle = "rgba(255,201,40,.55)"; g.beginPath(); g.arc(x, y - R * .75 * s, R * 1.05 * s, 0, 7); g.fill(); } g.drawImage(q.img, x - R * s, y - R * 1.7 * s, R * 2 * s, R * 2 * s); };
         for (const p of plek) {
           const q = p.wie, dx = p.schud ? Math.sin(p.schud * 40) * R * .1 : 0;
           if (q && q.pop) poppetje(q, p.x, p.y - R * .75 * Math.sin(q.pop * Math.PI / 2), .95);
+          else if (q && !q.sluip && p.licht > .35) poppetje(q, p.x + R * .25, p.y - R * .42 * Math.min(1, (p.licht - .35) * 5), .85); // gluurt er net bovenuit
+          else if (q && fase === "weg") poppetje(q, p.x, p.y - R * .75 - t * h * .5, .95);
           g.fillStyle = "rgba(43,27,77,.18)"; g.beginPath(); g.ellipse(p.x, p.y + R * .72, R * 1.15, R * .2, 0, 0, 7); g.fill();
           g.save(); g.translate(p.x + dx, p.y); if (p.leeg) g.globalAlpha = .45;
           if (p.soort === 0) { g.fillStyle = "#3f8a3a"; for (const [a, c, e] of [[-.6, .2, .55], [.6, .2, .55], [0, -.15, .75], [0, .35, .6]]) { g.beginPath(); g.arc(a * R, c * R, e * R, 0, 7); g.fill(); } g.fillStyle = "#5aa848"; for (const [a, c, e] of [[-.62, .12, .4], [.5, .12, .4], [-.08, -.25, .55]]) { g.beginPath(); g.arc(a * R, c * R, e * R, 0, 7); g.fill(); } }
@@ -179,8 +197,27 @@ const SPEL = {
           g.restore();
         }
         if (fase === "ren") for (const q of wie) { const f = q.f || 0; if (f >= 1) continue; const x = q.x + (q.p.x - q.x) * f, y = q.y + R + (q.p.y - q.y - R * .3) * f - Math.abs(Math.sin(f * 14)) * R * .25; poppetje(q, x, y, .95 - f * .25); }
+        // het donker, met een gat waar de zaklamp schijnt
+        const kl = a => `rgba(14,10,44,${a.toFixed(3)})`;
+        if (fase === "zoek" && schrik <= 0) { const v = g.createRadialGradient(lamp.x, lamp.y, LAMP * .35, lamp.x, lamp.y, LAMP); v.addColorStop(0, "rgba(255,236,150,.16)"); v.addColorStop(.7, kl(donker * .3)); v.addColorStop(1, kl(donker)); g.fillStyle = v; } else g.fillStyle = kl(schrik > 0 ? .96 : donker);
+        g.fillRect(0, 0, b, h);
+        const ogen = (x, y, s) => { if (Math.floor(tijd() * 1.3 + x) % 5 === 0) return; for (const d of [-1, 1]) { g.fillStyle = "#fff6b8"; g.beginPath(); g.ellipse(x + d * s, y, s * .62, s * .8, 0, 0, 7); g.fill(); g.fillStyle = "#1b1140"; g.beginPath(); g.arc(x + d * s, y, s * .32, 0, 7); g.fill(); } };
+        if (fase === "zoek") {
+          for (const q of wie) if (q.sluip) ogen(q.van.x + (q.p.x - q.van.x) * q.sluip, q.van.y + (q.p.y - q.van.y) * q.sluip - Math.abs(Math.sin(q.sluip * 15)) * R * .2, R * .14);
+            else if (!q.pop && !q.p.licht && (t + q.x) % 4 < .7) ogen(q.p.x, q.p.y - R * .6, R * .13); // heel even zie je ogen
+          if (spook.weg <= 0) geest(spook.x, spook.y, R * .8, .75);
+          const f = Math.max(0, 1 - t / max), mx = b * .5, my = h * .13, mr = Math.min(b, h) * .045; g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); g.lineWidth = mr * .32; g.strokeStyle = f < .35 ? "#ff6b5e" : "#ffc928"; g.beginPath(); g.arc(mx, my, mr * 1.45, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke();
+          if (!ooit && ronde === 1 && schrik <= 0) kreet(g, b, h * .97, "Sleep de zaklamp, laat los!");
+        }
+        if (schrik > 0) { const s = Math.min(1, (1.3 - schrik) * 6); geest(b / 2 + Math.sin(schrik * 50) * R * .08, h * .52, Math.min(b, h) * .3 * s, 1); kreet(g, b, h * .92, "BOE!"); }
+        if (tekst) kreet(g, b, h * .2, tekst);
       }
     };
+    function tijd() { return Date.now() / 1000; }
+    function geest(x, y, r, a) {
+      g.save(); g.globalAlpha = a; g.translate(x, y + Math.sin(tijd() * 3) * r * .08); g.fillStyle = "#f4f0ff"; g.beginPath(); g.moveTo(-r * .8, r); g.lineTo(-r * .8, 0); g.arc(0, 0, r * .8, Math.PI, 0); g.lineTo(r * .8, r); for (let i = 0; i < 4; i++) g.lineTo(r * (.6 - i * .4), i % 2 ? r : r * .72); g.closePath(); g.fill();
+      g.fillStyle = "#2b1b4d"; for (const d of [-1, 1]) { g.beginPath(); g.ellipse(d * r * .28, -r * .1, r * .12, r * .18, 0, 0, 7); g.fill(); } g.beginPath(); g.ellipse(0, r * .32, r * .16, r * .22, 0, 0, 7); g.fill(); g.fillStyle = "#ffb3c7"; for (const d of [-1, 1]) { g.beginPath(); g.arc(d * r * .52, r * .16, r * .1, 0, 7); g.fill(); } g.restore();
+    }
   },
 
   duik(w) {
