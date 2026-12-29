@@ -106,7 +106,7 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .arena{position:relative;overflow:hidden}
 .arena .x{position:absolute;z-index:3;top:calc(var(--st) + 10px);left:var(--sl);min-height:44px;padding:4px 16px;border-radius:14px;background:#fff;font-size:16px;font-weight:800}
 .hp{position:absolute;z-index:3;right:var(--sr);top:calc(var(--st) + 10px);width:min(52%,330px);background:#fff;border-radius:14px;padding:6px 12px 10px;font-size:16px;font-weight:800}
-.hp div{display:flex;gap:3px;margin-top:4px}.hp b{flex:1;height:12px;border-radius:4px;background:#e0d9ec}.hp b.on{background:#ef4d5a}
+.hp small{float:right;font-size:14px;color:var(--mut);line-height:1.6}.hp div{display:flex;gap:3px;margin-top:4px}.hp b{flex:1;height:12px;border-radius:4px;background:#e0d9ec}.hp b.on{background:#ef4d5a}
 .foe,.me{position:absolute;bottom:3%}
 .foe{right:9%;width:min(40%,250px);height:66%}.me{left:7%;width:min(28%,160px);height:44%;transform:scaleX(-1)}
 .foe svg,.me svg{width:100%;height:100%;animation:bob 1.5s ease-in-out infinite alternate}
@@ -164,7 +164,7 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .txtp{font-weight:500;line-height:1.5;color:#43345f}ol.txtp{padding-left:1.3em}.txtp li{margin-bottom:8px}
 .dots{display:flex;gap:14px;height:22px}.dots i{width:20px;height:20px;border-radius:50%;background:#d9cfec}.dots i.on{background:var(--ink)}
 .toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--sb) + 24px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:12px 20px;width:max-content;max-width:90vw;text-align:center}
-@media(max-width:520px){.top .t em{display:none}.top .t em~*{margin:0}.top .t .ic{margin:0}.top .m .ic{margin-right:.35em}.tabs .ic{display:block;margin:0 auto 2px}.nd .lv{width:38px;height:38px}.world{height:860px}.world:first-of-type{height:1000px}.top .nm span{display:none}.nd{width:100px;margin-left:-50px}.nd i{width:76px;height:76px}.bar{grid-template-columns:minmax(0,9em) 1fr 3.6em}.who button{width:145px}}
+@media(max-width:520px){.hp small{float:none;display:block;line-height:1.2}.tabs button{font-size:12.5px;padding:6px 1px}.top .t em{display:none}.top .t em~*{margin:0}.top .t .ic{margin:0}.top .m .ic{margin-right:.35em}.tabs .ic{display:block;margin:0 auto 2px}.nd .lv{width:38px;height:38px}.world{height:860px}.world:first-of-type{height:1000px}.top .nm span{display:none}.nd{width:100px;margin-left:-50px}.nd i{width:76px;height:76px}.bar{grid-template-columns:minmax(0,9em) 1fr 3.6em}.who button{width:145px}}
 /* oude iPads (iOS 12 en 13): geen gap in flexbox */
 .oud .who>*{margin:9px}.oud .top>*+*,.oud .nm>*+*{margin-left:8px}.oud .hp b+b{margin-left:3px}.oud .q>*+*{margin-top:14px}.oud .row>*,.oud .tick>*{margin:5px}.oud .dots i{margin:0 7px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
