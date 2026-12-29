@@ -408,6 +408,8 @@ const doe = {
   terug: () => { document.getElementById("bk").innerHTML = `<p class="txtp" style="margin:14px 0 6px">Plak je back-up. Dit vervangt alles wat er nu op dit toestel staat.</p><textarea id="bktxt" rows="5"></textarea><button class="b s" data-a="zetterug" style="margin-top:10px">Vervang alles</button>`; },
   zetterug: () => { try { const d = JSON.parse(document.getElementById("bktxt").value); if (!geldig(d)) throw 0; const kop = db.kop; db = d; if (kop) db.kop = kop; else delete db.kop; bij(); save(); overzicht(); toast("Back-up teruggezet"); } catch { toast("Dit is geen geldige back-up"); } }
 };
+const draai = () => { const d = document.getElementById("draai"), v = verkeerd(); if (d.hidden !== v) return; d.hidden = !v; d.querySelector("b").textContent = `Draai je ${Math.min(innerWidth, innerHeight) < 600 ? "telefoon" : "iPad"}!`; if (!v && app.querySelector(".veld,.full")) scrollTo(0, 0); };
+["resize", "orientationchange"].forEach(n => addEventListener(n, () => { draai(); setTimeout(draai, 150); setTimeout(draai, 600); })); draai(); // oude iPads melden de nieuwe maat soms pas later
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled || Date.now() < dicht) return;
   if (hulp() && b.closest(".tabs,.top,.kz")) zegt(b.textContent.trim());
   doe[b.dataset.a](b.dataset.v, b);

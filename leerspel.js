@@ -173,6 +173,7 @@ function startLes(id, el, o) {
   });
   const frame = nu => {
     if (uit || !document.contains(c)) { uit = true; return; }
+    if (verkeerd()) { vorig = 0; return requestAnimationFrame(frame); }
     const dt = Math.min(.04, (nu - (vorig || nu)) / 1000); vorig = nu; s.tijd += dt; s.f = Math.min(1, s.f + dt / duurF);
     if (s.opts.length) {
       if (L.stap) L.stap(s, dt);

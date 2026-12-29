@@ -293,6 +293,10 @@ function aanraak(c, f) { // f("neer" | "beweeg" | "op", x, y); iOS 12 kent allee
   else { const p = { passive: false }; for (const [t, n] of [["touchstart", "neer"], ["touchmove", "beweeg"], ["touchend", "op"], ["touchcancel", "op"]]) c.addEventListener(t, e => { e.preventDefault(); doe(n, e.changedTouches[0]); }, p); }
 }
 const tel = (n, e) => `${n} ${n === 1 ? { sterren: "ster", punten: "punt", ringen: "ring" }[e] || e : e}`;
+// Tablets: alleen liggend. Een webapp mag het draaien niet blokkeren, dus staat het spel stil en vraagt een scherm om terug te draaien.
+// Op een telefoon mag staand ook, maar niet draaien midden in een spel: het speelveld zou dan uitrekken.
+const vinger = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
+const verkeerd = () => { const staand = innerHeight > innerWidth, c = document.querySelector(".veld canvas"); return vinger && Math.min(innerWidth, innerHeight) >= 600 && staand || !!c && c.height > c.width !== staand; };
 // Start een spel in element el. o = {svg, plaat(n) (tekst van een ander monster), toon, tijd (seconden), tik(rest), klaar(score, rest)}. Geeft een functie terug om te stoppen.
 function startSpel(id, el, o) {
   const c = el.querySelector("canvas"), st = el.querySelector(".stand"), g = c.getContext("2d");
@@ -305,6 +309,7 @@ function startSpel(id, el, o) {
   aanraak(c, (n, x, y) => { if (s[n] && !uit) s[n](x, y); });
   const frame = nu => {
     if (uit || !document.contains(c)) { uit = true; return; }
+    if (verkeerd()) { vorig = 0; return requestAnimationFrame(frame); }
     const dt = Math.min(.04, (nu - (vorig || nu)) / 1000); vorig = nu; rest -= dt;
     s.stap(dt); if (rest <= 0 && !(rest > -5 && s.bezig && s.bezig())) return eind(); // een bal die rolt mag nog uitrollen
     try { if (held.complete && held.naturalWidth) s.teken(); } catch (e) { if (e.name !== "InvalidStateError") throw e; } // plaatje nog niet klaar
