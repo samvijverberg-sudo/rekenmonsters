@@ -19,6 +19,7 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken,
 - Spellen gaan open door monsters te vangen: vliegen (1), verstoppertje (2), bowlen (3), duikplank (4), achtbaan (6), springavontuur (8), piloot (11). Punten geven kostuums.
 - iPad-tijd verdienen kan per kind aan; dan is 15 minuten een bon. Een ouder geeft de tijd via Schermtijd; de app blokkeert zelf niets.
 - Voorlezen gebruikt de Nederlandse stem van het toestel. Is die er niet, dan flitst het woord kort in beeld.
+- Watergevecht: twee spelers op één scherm, elk met opgaven op het eigen niveau (`samen.js`).
 - Voor ouders (startscherm, met een code van vier cijfers): per vak wat goed gaat en wat lastig is, vakken en Speelhalspellen aan- en uitzetten, een daggrens voor de Speelhal, een toets klaarzetten, niveau en back-up. De code houdt kinderen buiten; het is geen echte beveiliging.
 - Bestanden: `vragen.js` (rekenen en klok), `lezen.js` (taal), `topo.js` (topografie), `kaarten.js` (kaarten, gemaakt van [Natural Earth](https://www.naturalearthdata.com), rechtenvrij), `monsters.js` (tekeningen), `spelletjes.js` (Speelhal), `spel.js` (spel en voortgang).
 
