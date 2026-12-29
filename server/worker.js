@@ -27,7 +27,7 @@ function schoon(b) { // alleen bekende velden, met grenzen
   for (const [k, v] of Object.entries(obj(b.days)).slice(-14)) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) days[k] = { n: int(obj(v).n), ok: int(obj(v).ok), min: int(obj(v).min) };
   return {
     id: b.id, name: str(b.name, 20), r: groep(b.r), k: groep(b.k), l: groep(b.l), min: int(b.min), pt: int(b.pt), gevangen: int(b.gevangen, 99),
-    mon: Number.isInteger(b.mon) ? int(b.mon, 99) : "av", av: Array.isArray(b.av) ? b.av.slice(0, 6).map(x => int(x, 30)) : null, goud: b.goud ? 1 : 0,
+    mon: Number.isInteger(b.mon) ? int(b.mon, 99) : "av", av: Array.isArray(b.av) ? b.av.slice(0, 7).map(x => int(x, 30)) : null, goud: b.goud ? 1 : 0,
     cats, days, log: (Array.isArray(b.log) ? b.log.slice(-30) : []).map(x => ({ t: int(obj(x).t, 1e14), l: str(obj(x).l, 40), g: int(obj(x).g, 99), n: int(obj(x).n, 99) })), t: Date.now()
   };
 }

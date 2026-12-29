@@ -8,7 +8,7 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken 
 - Zet hem op elke iPad op het beginscherm en maak daar de speler aan. De speler kiest zijn groep; onder Voortgang stel je het niveau per vak bij.
 - Rekenen en klok: 24 levels per niveau in 4 werelden. Lezen: 12 levels in 2 werelden, van losse woorden tot teksten begrijpen. Bij 70% meteen goed vang je het monster. Fouten krijgen uitleg en komen vaker terug.
 - Elk nieuw level en elk arenagevecht geeft minuten, tot het dagmaximum. Een level overdoen geeft geen minuten.
-- Iedere speler ontwerpt een eigen monster; bijzondere onderdelen komen vrij door monsters te vangen.
+- Iedere speler ontwerpt een eigen monster; bijzondere onderdelen komen vrij door monsters te vangen, kostuums door punten te verdienen.
 - Goede antwoorden geven punten. In de Speelhal kost een potje 50 punten: vliegen (vanaf 1 monster), bowlen (3) en achtbaan (6).
 - 15 minuten = een bon. Een ouder geeft de tijd via Schermtijd; de app blokkeert zelf niets.
 - Voorlezen gebruikt de Nederlandse stem van het toestel. Is die er niet, dan flitst het woord kort in beeld.
