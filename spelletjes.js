@@ -3,7 +3,7 @@
 // w = {b, h, g (tekenvlak), held (plaatje), scoor(n), klaar(), toon}
 const HAL = [
   { id: "vlieg", naam: "Vliegen", nodig: 1, uitleg: "Houd je vinger op het scherm om te stijgen. Laat los om te dalen. Pak sterren en ontwijk de donderwolken!", eenheid: "sterren" },
-  { id: "zoek", naam: "Verstoppertje", nodig: 2, uitleg: "Kijk waar de monsters zich verstoppen. Dan gaat het licht uit! Sleep je zaklamp en laat los op een schuilplek. Pas op voor het spook!", eenheid: "gevonden" },
+  { id: "zoek", naam: "Verstoppertje", nodig: 2, uitleg: "Kijk waar de monsters zich verstoppen. Dan gaat het licht uit! Druk op de plek waar ze zitten, of schijn met je zaklamp. Pas op voor het spook!", eenheid: "gevonden" },
   { id: "bowl", naam: "Bowlen", nodig: 3, uitleg: "Veeg met je vinger omhoog om de bal te gooien. Een strike geeft 10 extra!", eenheid: "punten" },
   { id: "duik", naam: "Duikplank", nodig: 4, uitleg: "Tik als het balkje groen is, dan spring je hoog. Houd in de lucht je vinger vast om salto's te maken. Laat op tijd los, zodat je recht in het water komt!", eenheid: "punten" },
   { id: "baan", naam: "Achtbaan", nodig: 6, uitleg: "Tik om te springen. Pak sterren, spring over de gaten en houd je vast in de looping!", eenheid: "sterren" },
@@ -157,7 +157,7 @@ const SPEL = {
   },
 
   zoek(w) {
-    // verstoppertje in het donker: sleep de zaklamp, laat los op een schuilplek. Pas op voor het spook!
+    // verstoppertje in het donker: druk op een schuilplek of sleep de zaklamp. Pas op voor het spook!
     const { b, h, g } = w, breed = b > h, kol = breed ? 4 : 2, rij = breed ? 2 : 4, m = Math.min(b / kol, h * .74 / rij), R = m * .38, LAMP = Math.min(b, h) * (w.n > 4 ? .27 - (w.n - 4) * .012 : .27);
     const plek = []; for (let r = 0; r < rij; r++) for (let k = 0; k < kol; k++) plek.push({ x: b * (k + .5 + (r % 2 ? .08 : -.08)) / kol, y: h * .36 + h * .6 * (r + .35) / rij, soort: (r * 3 + k) % 3, schud: 0, wie: null, leeg: 0, licht: 0 });
     const lamp = { x: b / 2, y: h * .6, aan: 1 }, spook = { x: -R * 2, y: h * .5, t: 0, weg: 4 }; let ronde = w.n - 1, fase = "ren", t = 0, wie = [], schrik = 0, hart = 0, tekst = "", max = 15, donker = 0, neer = false, ooit = false;
@@ -167,18 +167,25 @@ const SPEL = {
       for (let i = 0; i < Math.min(4, 1 + Math.ceil(ronde / 2)); i++) { const p = vrij[i], x = { img: i === 0 ? w.held : w.plaat(3 + Math.floor(Math.random() * 24)), goud: i > 0 && Math.random() < .3, p, start: i * .22, x: b / 2 + (i - 1.5) * R, y: h * .28, pop: 0, sluip: 0, van: null }; p.wie = x; wie.push(x); }
     };
     nieuw();
+    let wens = null, tikken = [];
     const zoekt = () => fase === "zoek" && schrik <= 0;
+    const open = druk => { // een schuilplek openmaken: meteen bij het indrukken, en ook als je de zaklamp loslaat
+      if (!zoekt()) return; const x = lamp.x, y = lamp.y, s = wie.find(q => q.sluip && Math.hypot(q.van.x + (q.p.x - q.van.x) * q.sluip - x, q.van.y + (q.p.y - q.van.y) * q.sluip - y) < R * 1.4), p = s ? s.p : bij(x, y); if (!p) return;
+      if (p.leeg && !s) { if (druk) { p.schud = .4; w.toon([[190, 0, .1]], "sine"); } return; } ooit = true;
+      if (s) s.sluip = 0; // net wegsluipen telt ook
+      if (p.wie && !p.wie.pop) {
+        const q = p.wie; q.pop = .01; w.scoor(q.goud ? 3 : 1); w.toon([[660, 0, .08], [990, .08, .14]]);
+        if (!over().length) { fase = "klaar"; t = 0; tekst = "Allemaal gevonden!"; w.toon([[784, .2, .1], [988, .3, .1], [1318, .4, .25]]); }
+      } else if (!p.wie) { p.schud = .5; p.leeg = 1; w.toon([[190, 0, .15]], "sine"); }
+    };
     return {
       get fase() { return fase; }, plek, spook, lamp, // voor de test
-      neer(x, y) { neer = true; lamp.x = x; lamp.y = y; }, beweeg(x, y) { if (neer) { lamp.x = x; lamp.y = y; } },
+      neer(x, y) { neer = true; lamp.x = x; lamp.y = y; tikken.push({ x, y, t: 0 }); if (fase === "ren") wens = { x, y }; else open(true); }, beweeg(x, y) { if (neer) { lamp.x = x; lamp.y = y; } },
       op() {
-        if (!neer) return; neer = false; if (!zoekt()) return; const p = bij(lamp.x, lamp.y); if (!p || p.leeg) return; ooit = true;
-        if (p.wie && !p.wie.pop && !p.wie.sluip) {
-          const q = p.wie; q.pop = .01; w.scoor(q.goud ? 3 : 1); w.toon([[660, 0, .08], [990, .08, .14]]);
-          if (!over().length) { fase = "klaar"; t = 0; tekst = "Allemaal gevonden!"; w.toon([[784, .2, .1], [988, .3, .1], [1318, .4, .25]]); }
-        } else if (!p.wie) { p.schud = .5; p.leeg = 1; w.toon([[190, 0, .15]], "sine"); }
+        if (neer && fase !== "ren") open(false); neer = false;
       },
       stap(dt) {
+        tikken = tikken.filter(q => (q.t += dt) < .45); if (wens && zoekt()) { lamp.x = wens.x; lamp.y = wens.y; wens = null; open(true); } // al getikt terwijl ze nog renden
         t += dt; const duur = Math.max(.75, 1.25 - ronde * .06), wil = fase === "klaar" ? 0 : fase === "ren" ? ronde === 1 ? .25 : Math.min(.75, .4 + ronde * .06) : .95; donker += (wil - donker) * Math.min(1, dt * 3.5);
         plek.forEach(p => { p.schud = Math.max(0, p.schud - dt); const aan = zoekt() && Math.hypot(p.x - lamp.x, p.y - lamp.y) < LAMP * .75; p.licht = aan ? p.licht + dt : 0; if (aan && p.wie && !p.wie.pop && p.licht > .35 && p.licht - dt <= .35) { p.schud = .3; w.toon([[1180, 0, .04], [1400, .06, .04]], "sine"); } });
         for (const q of wie) { if (q.pop) q.pop = Math.min(1, q.pop + dt * 4); if (q.sluip) { q.sluip = Math.min(1, q.sluip + dt / 1.1); if (q.sluip === 1) q.sluip = 0; } }
@@ -219,8 +226,9 @@ const SPEL = {
             else if (!q.pop && !q.p.licht && (t + q.x) % 4 < .7) ogen(q.p.x, q.p.y - R * .6, R * .13); // heel even zie je ogen
           if (spook.weg <= 0) geest(spook.x, spook.y, R * .8, .75);
           const f = Math.max(0, 1 - t / max), mx = b * .5, my = h * .13, mr = Math.min(b, h) * .045; g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); g.lineWidth = mr * .32; g.strokeStyle = f < .35 ? "#ff6b5e" : "#ffc928"; g.beginPath(); g.arc(mx, my, mr * 1.45, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke();
-          if (!ooit && ronde === w.n && schrik <= 0) kreet(g, b, h * .97, "Sleep de zaklamp, laat los!");
-        }
+          if (!ooit && ronde === w.n && schrik <= 0) kreet(g, b, h * .97, "Druk op een schuilplek!");
+        } else if (fase === "ren" && !ooit) kreet(g, b, h * .97, "Kijk goed waar ze heen gaan!");
+        for (const q of tikken) { g.lineWidth = 5 * (1 - q.t / .45) + 1; g.strokeStyle = `rgba(255,201,40,${1 - q.t / .45})`; g.beginPath(); g.arc(q.x, q.y, R * (.25 + q.t * 1.6), 0, 7); g.stroke(); } // elke tik is te zien
         if (schrik > 0) { const s = Math.min(1, (1.3 - schrik) * 6); geest(b / 2 + Math.sin(schrik * 50) * R * .08, h * .52, Math.min(b, h) * .3 * s, 1); kreet(g, b, h * .92, "BOE!"); }
         if (tekst) kreet(g, b, h * .2, tekst);
       }
@@ -340,9 +348,10 @@ const SPEL = {
 
 const beeldVan = svg => { const i = new Image(); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" ')); return i; };
 function aanraak(c, f) { // f("neer" | "beweeg" | "op", x, y); iOS 12 kent alleen aanraak-events
-  const doe = (n, e) => { const r = c.getBoundingClientRect(); f(n, e.clientX - r.left, e.clientY - r.top); };
+  let actief = null; // alleen de laatst neergezette vinger telt, zodat een handpalm of tweede vinger niets verstoort
+  const doe = (n, e) => { const id = e.pointerId != null ? e.pointerId : e.identifier; if (n === "neer") actief = id; else if (id !== actief) return; if (n === "op") actief = null; const r = c.getBoundingClientRect(); f(n, e.clientX - r.left, e.clientY - r.top); };
   if (window.PointerEvent) { c.addEventListener("pointerdown", e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) { } doe("neer", e); }); c.addEventListener("pointermove", e => doe("beweeg", e)); c.addEventListener("pointerup", e => doe("op", e)); c.addEventListener("pointercancel", e => doe("op", e)); }
-  else { const p = { passive: false }; for (const [t, n] of [["touchstart", "neer"], ["touchmove", "beweeg"], ["touchend", "op"], ["touchcancel", "op"]]) c.addEventListener(t, e => { e.preventDefault(); doe(n, e.changedTouches[0]); }, p); }
+  else { const p = { passive: false }; for (const [t, n] of [["touchstart", "neer"], ["touchmove", "beweeg"], ["touchend", "op"], ["touchcancel", "op"]]) c.addEventListener(t, e => { e.preventDefault(); [].forEach.call(e.changedTouches, x => doe(n, x)); }, p); }
 }
 const tel = (n, e) => `${n} ${n === 1 ? { sterren: "ster", punten: "punt", ringen: "ring" }[e] || e : e}`;
 // Tablets: alleen liggend. Een webapp mag het draaien niet blokkeren, dus staat het spel stil en vraagt een scherm om terug te draaien.

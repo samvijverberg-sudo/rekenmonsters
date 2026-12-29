@@ -108,7 +108,9 @@ function kaartScherm() {
   const X = [22, 54, 80, 66, 34, 60], Y = [13, 23, 37, 53, 64, 82];
   show(`<header class="top"><button class="t" data-a="start" aria-label="Terug">${ic("terug")}<em>Terug</em></button><button class="nm" data-a="start" aria-label="Andere speler">${ik(kid)}<span>${esc(kid.name)}</span></button><button class="t" data-a="dex" aria-label="Monsters">${ic("monsters")}<em>Monsters</em></button><button class="t" data-a="oefen" aria-label="Arena">${ic("arena")}<em>Arena</em></button><button class="t m" data-a="hal" aria-label="Speelhal: ${duur(kid.sec)}">${ic("tijd")}${duur(kid.sec)}</button></header><nav class="tabs">${VAKKEN.map(v => `<button data-a="pad" data-v="${v.id}" class="${kid.pad === v.id ? "on" : ""}">${ic(v.ic)}<span>${v.naam}</span></button>`).join("")}<button data-a="leerhal">${ic("leerspel")}<span>Mijn doel</span></button><button data-a="hal">${ic("speelhal")}<span>Speelhal</span></button></nav>` + vakVan(kid.pad).w.map((nr, w) => `<section class="world">${decor(nr)}<div class="trail"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${X.map((x, i) => `${x} ${Y[i]}`).join("L")}" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="1 17" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>${lv.slice(w * 6, w * 6 + 6).map((l, j) => { const i = w * 6 + j, open = nu < 0 || i <= nu || m[i], c = kid.caught[mon(i)]; return `<button class="nd ${l.boss ? "boss" : ""} ${open ? "" : "lock"} ${i === nu ? "now" : ""} ${c ? "" : "new"}" style="left:${X[j]}%;top:${Y[j]}%" data-a="level" data-v="${i}" ${open ? "" : 'aria-disabled="true"'}><i>${monster(mon(i), c > 1)}</i>${ic(levelIcoon(l, kid.pad), "lv")}${l.spel ? ic("speelhal", "sp") : ""}${m[i] ? sterren(m[i]) : ""}<span>${l.boss ? "Baas: " + MON[mon(i)][0] : l.l}</span></button>`; }).join("")}</div><h2>${WERELD[nr]}</h2></section>`).join(""), GROND[vakVan(kid.pad).w.slice(-1)[0]]);
   if (dagKan()) app.insertAdjacentHTML("beforeend", `<button class="dagk" data-a="dag">${SCHATKIST}<span><b>Schat van vandaag</b><small>10 opgaven door elkaar</small></span></button>`);
-  if (nu < 0 && kid[kid.pad] < 8) app.insertAdjacentHTML("beforeend", `<button class="dagk rechts" data-a="hoger">${ic("baas")}<span><b>Nieuwe levels</b><small>Een stap moeilijker: groep ${kid[kid.pad] + 1}</small></span></button>`);
+  const tz = toetsVan(kid);
+  if (tz) app.insertAdjacentHTML("beforeend", `<button class="dagk rechts" data-a="toets" data-v="${tz.id}">${ic(tz.dagen[dag()] ? "vlag" : "toets")}<span><b>${nogDagen(tz.d) ? `Toets ${overDagen(nogDagen(tz.d))}` : "Vandaag toets!"}</b><small>${tz.dagen[dag()] ? "Vandaag al geoefend" : proefNu(tz) ? "Doe de proeftoets" : "Een klein stukje oefenen"}</small></span></button>`);
+  else if (nu < 0 && kid[kid.pad] < 8) app.insertAdjacentHTML("beforeend", `<button class="dagk rechts" data-a="hoger">${ic("baas")}<span><b>Nieuwe levels</b><small>Een stap moeilijker: groep ${kid[kid.pad] + 1}</small></span></button>`);
   const e = app.querySelector(".now"); if (e && nu > 2) e.scrollIntoView({ block: "center" });
 }
 
@@ -140,8 +142,8 @@ function lastiger(i) { // de volgende stappen van hetzelfde onderdeel, door elka
 function begin(i, hard) {
   zegt(" ", true); // iOS staat voorlezen pas toe na een tik
   const lv = lijst(kid);
-  if (i !== "arena" && lv[i].spel && !hard) { LVNU = +i; return kid.hi[lv[i].spel] ? lesStart(lv[i].spel + "-lv") : lesUitleg(lv[i].spel, "lv"); }
-  if (i === "arena") {
+  if (i !== "arena" && i !== "toets" && lv[i].spel && !hard) { LVNU = +i; return kid.hi[lv[i].spel] ? lesStart(lv[i].spel + "-lv") : lesUitleg(lv[i].spel, "lv"); }
+  if (i === "toets") { } else if (i === "arena") {
     const klaar = [].concat(...VAKKEN.map(v => v.id).map(p => lijst(kid, p).filter((l, j) => kaart(kid, p)[j] && !l.boss && !l.mix).map(l => l.src[0])));
     if (klaar.length < 3) return toast("De arena gaat open als je 3 monsters hebt gevangen");
     const caught = Object.keys(kid.caught).map(Number), nogNiet = caught.filter(c => kid.caught[c] < 2);
@@ -150,15 +152,15 @@ function begin(i, hard) {
     const zwak = klaar.map(s => { const q = s.g(), c = (kid.cats || {})[q.cat]; return { s, w: (c && c[0] > 4 ? c[1] / c[0] : .6) + Math.random() * .3 }; }).sort((a, b) => a.w - b.w).slice(0, 5).map(x => x.s);
     F.src = zwak;
   } else { const l = lv[i]; F = { i, src: l.src, n: l.n, foe: mon(i), boss: l.boss, l: l.boss ? `Baas ${MON[mon(i)][0]}` : l.l }; if (hard) { F.src = lastiger(i); F.l += " (extra lastig)"; F.hard = 1; } F.moe = hard ? kid[kid.pad] + .5 : levelMoeite(kid[kid.pad], +i, lv.length); }
-  F.rij = kies(F.src, F.n, kid.stats); F.hp = F.n; F.goed = 0; F.reeks = 0;
-  const w = F.w = i === "arena" ? ri(0, 5) : wereld(i);
-  show(`<div class="fight"><div class="arena">${decor(w)}<button class="x" data-a="stop">${ic("terug")}<span>Terug</span></button><div class="hp"><span>Vang monster ${MON[F.foe][0]}!</span><small id="nogte">Nog ${F.n} goed</small><div>${"<b class='on'></b>".repeat(F.n)}</div></div><div class="foe">${monster(F.foe, i === "arena")}</div><div class="me">${ik(kid)}</div><div class="orb">${DING[w][2]}</div></div><div class="q" id="q"></div></div>`);
+  if (i !== "toets") F.rij = kies(F.src, F.n, kid.stats); F.hp = F.n; F.goed = 0; F.reeks = 0;
+  const w = F.w = i === "arena" || i === "toets" ? ri(0, 5) : wereld(i);
+  show(`<div class="fight"><div class="arena">${decor(w)}<button class="x" data-a="stop">${ic("terug")}<span>Terug</span></button><div class="hp"><span>${i === "toets" ? F.proef ? "Proeftoets" : "Oefenen voor je toets" : `Vang monster ${MON[F.foe][0]}!`}</span><small id="nogte">Nog ${F.n} ${F.proef ? "vragen" : "goed"}</small><div>${"<b class='on'></b>".repeat(F.n)}</div></div><div class="foe">${monster(F.foe, i === "arena")}</div><div class="me">${ik(kid)}</div><div class="orb">${DING[w][2]}</div></div><div class="q" id="q"></div></div>`);
   vraag();
 }
 function vraag() {
   const q = F.q = F.rij[0], el = document.getElementById("q"); F.wacht = false; F.inp = "";
   el.className = "q" + (q.type === "set" ? " set" : ""); el.scrollTop = 0;
-  const vh = q.vh = q.vh || bijSom(q, F.w, kid.r < 5), bal = vh ? `<div class="vh">${vh.p ? `<div class="vp" aria-hidden="true">${vh.p}</div>` : ""}<p>${vh.t}</p></div>` : "";
+  const vh = q.vh = F.proef ? null : q.vh || bijSom(q, F.w, kid.r < 5), bal = vh ? `<div class="vh">${vh.p ? `<div class="vp" aria-hidden="true">${vh.p}</div>` : ""}<p>${vh.t}</p></div>` : "";
   const spk = stem() && opdracht(q) && !q.hoor ? `<button class="spk" data-a="lees" aria-label="Lees voor">${ic("luister")}</button>` : "", txt = q.text ? `<div class="txt">${spk}${q.text}</div>` : "";
   if (q.type === "num") {
     const vak = `<span class="in" id="inp" aria-live="polite">&nbsp;</span>`;
@@ -214,6 +216,12 @@ function antwoord(a, knop) {
   const q = F.q, goed = q.type === "num" ? Math.abs(a - q.ans) < 1e-6 : a === q.ans;
   if (!q.weer) { // alleen de eerste poging telt
     telMee(q, goed, F.moe); F.bezig = 1; if (goed) F.goed++;
+    if (F.toets) { zorg(F.toets, "gez", {})[q.key] = goed ? Math.max(0, F.toets.gez[q.key] || 0) + 1 : -1; F.uit.push([q, goed]); save(); }
+  }
+  if (F.proef) { // proeftoets: geen goed of fout in beeld, gewoon door
+    const mij = F; F.rij.shift(); F.hp--; if (knop) knop.classList.add("gekozen"); toon([[480, 0, .08]]);
+    app.querySelectorAll(".hp b").forEach((b, i) => b.classList.toggle("on", i < F.hp)); document.getElementById("nogte").textContent = `Nog ${F.hp} ${F.hp === 1 ? "vraag" : "vragen"}`;
+    return void setTimeout(() => { if (F === mij) F.rij.length ? vraag() : toetsEinde(); }, 450);
   }
   if (q.type === "kaart") { const s = app.querySelector(".kaart"); kaartToon(s, q, a); if (!goed && innerHeight < 900) { s.setAttribute("width", s.getAttribute("width") * .72); s.setAttribute("height", s.getAttribute("height") * .72); } }
   F.rij.shift();
@@ -242,6 +250,7 @@ function antwoord(a, knop) {
 }
 const NIEUWK = `<p><b>Je krijgt een nieuwe kaart met levels die goed bij jou passen!</b></p>`;
 function einde() {
+  if (F.toets) return toetsEinde();
   const f = F; let sl = ""; kid.log.push({ t: Date.now(), l: f.i === "arena" ? "Arena" : f.l, g: f.goed, n: f.n }); kid.log = kid.log.slice(-150); save();
   const van = kid; setTimeout(() => meld(van), 0);
   const m = kaart(kid), p = f.goed / f.n, st = p >= .95 ? 3 : p >= .8 ? 2 : p >= .7 ? 1 : 0, nodig = Math.ceil(f.n * .7), naam = MON[f.foe][0]; F = null;
@@ -295,7 +304,7 @@ const trap = (d, s) => `<div class="trap">${d.st.map((x, i) => `<span class="${i
 function leerhal() {
   let d = kid.doel && doelVan(kid.doel); if (!d || doelOk(kid, d) && !kid.doelZ) { kid.doel = kiesDoel(kid); delete kid.doelZ; d = kid.doel && doelVan(kid.doel); if (!d) return doelKies(); save(); }
   vanaf = "kaart"; const s = doelStap(kid, d), ok = doelOk(kid, d);
-  show(`${kop("kaart", "Mijn doel")}<div class="pg"><h1>${ic(d.ic)} ${d.naam}</h1><div class="box">${trap(d, s)}<p class="txtp">${ok ? "Doel gehaald! Ga door met een nieuw doel, of oefen nog een keer." : `<b>Stap ${s + 1} van de ${d.st.length}: ${d.st[s][1]}.</b> Haal 8 van de 10 goed, dan ${s === d.st.length - 1 ? "heb je je doel gehaald" : "ga je een stap omhoog"}.`}</p></div><div class="row" style="justify-content:flex-start">${ok ? `<button class="b s" data-a="nieuwdoel">${ic("verder")}Nieuw doel</button>` : ""}<button class="b w s" data-a="doelkies">${ic("leerspel")}Zelf kiezen</button><button class="b w s" data-a="kunnen">${ic("grafiek")}Dit kan ik al</button></div><h2>Kies je spel</h2><div class="hal">${LEER.filter(x => d.spel ? x.id === d.spel : !x.pad).map(x => `<button data-a="les" data-v="${x.id}">${PLAATJE[x.id](ik(kid))}<b>${x.naam}</b><small>${kid.hi[x.id] ? `Beste keer: ${kid.hi[x.id]} van de ${LESN} goed` : "Nieuw!"}</small></button>`).join("")}</div></div>`, LILA);
+  show(`${kop("kaart", "Mijn doel")}<div class="pg"><h1>${ic(d.ic)} ${d.naam}</h1><div class="box">${trap(d, s)}<p class="txtp">${ok ? "Doel gehaald! Ga door met een nieuw doel, of oefen nog een keer." : `<b>Stap ${s + 1} van de ${d.st.length}: ${d.st[s][1]}.</b> Haal 8 van de 10 goed, dan ${s === d.st.length - 1 ? "heb je je doel gehaald" : "ga je een stap omhoog"}.`}</p></div><div class="row" style="justify-content:flex-start">${ok ? `<button class="b s" data-a="nieuwdoel">${ic("verder")}Nieuw doel</button>` : ""}<button class="b w s" data-a="doelkies">${ic("leerspel")}Zelf kiezen</button><button class="b w s" data-a="kunnen">${ic("grafiek")}Dit kan ik al</button><button class="b w s" data-a="toets-nieuw">${ic("toets")}Ik heb een toets</button></div><h2>Kies je spel</h2><div class="hal">${LEER.filter(x => d.spel ? x.id === d.spel : !x.pad).map(x => `<button data-a="les" data-v="${x.id}">${PLAATJE[x.id](ik(kid))}<b>${x.naam}</b><small>${kid.hi[x.id] ? `Beste keer: ${kid.hi[x.id]} van de ${LESN} goed` : "Nieuw!"}</small></button>`).join("")}</div></div>`, LILA);
 }
 function doelKies() {
   const tegel = d => { const s = doelStap(kid, d), bezig = kid.dl && kid.dl[d.id]; return `<button data-a="doel" data-v="${d.id}" class="${kid.doel === d.id ? "on" : ""}">${ic(d.ic)}<span>${d.naam}<small>${doelOk(kid, d) ? "✓ Gehaald!" : bezig ? `Stap ${s + 1} van de ${d.st.length}` : `${d.st.length} ${d.st.length === 1 ? "stap" : "stappen"}`}</small></span></button>`; };
@@ -417,9 +426,47 @@ function overzicht() {
 function kindScherm(i) {
   const k = db.kids[i]; form = { i };
   const lastig = Object.entries(k.stats || {}).filter(([, s]) => s[2] < 0).map(([key]) => key).filter(x => /^\d+[x:+-]\d+$/.test(x)).slice(-12);
-  show(`${kop("overzicht", esc(k.name))}<div class="pg"><h1>${esc(k.name)}</h1>${k.doel && doelVan(k.doel) ? `<p class="txtp"><b>Eigen doel:</b> ${doelVan(k.doel).naam}, ${doelOk(k, doelVan(k.doel)) ? "gehaald" : `stap ${doelStap(k, doelVan(k.doel)) + 1} van de ${doelVan(k.doel).st.length}`}.</p>` : ""}${rapport(k)}${(() => { const v = Object.values(k.stats || {}), n = v.filter(s => s[4] >= 3).length, b = v.filter(s => s[4] > 0 && s[4] < 3).length; return n + b ? `<p class="txtp" style="margin-top:10px"><b>${n} opgaven zitten er goed in</b> (op drie verschillende dagen goed, met steeds meer tijd ertussen). ${b} zijn onderweg.</p>` : ""; })()}${lastig.length ? `<p class="txtp" style="margin-top:10px">Sommen die terugkomen: ${lastig.map(x => esc(x.replace("x", " × ").replace(":", " : ").replace("+", " + ").replace("-", " − "))).join(", ")}.</p>` : ""}<h2>Niveau en speeltijd</h2><div class="box"><p class="txtp" style="margin-bottom:14px">Het spel schat na elk antwoord wat ${esc(k.name)} kan: ${VAKKEN.map(v => `<b>${v.naam}</b> ${niveauTekst(k, v.id)}`).join(", ")}. Past een andere groep beter, dan krijgt ${esc(k.name)} vanzelf andere levels.</p>${velden(k)}<p class="txtp" style="margin-bottom:14px">Je hoeft de groep dus niet zelf bij te houden. Zet je hem toch zelf anders, dan begint de schatting voor dat vak opnieuw. Monsters en minuten blijven bewaard.</p><button class="b" data-a="bewaar">Opslaan</button></div><button class="b w s" data-a="wis" style="color:var(--no)">Speler verwijderen</button></div>`, LILA);
+  show(`${kop("overzicht", esc(k.name))}<div class="pg"><h1>${esc(k.name)}</h1>${k.doel && doelVan(k.doel) ? `<p class="txtp"><b>Eigen doel:</b> ${doelVan(k.doel).naam}, ${doelOk(k, doelVan(k.doel)) ? "gehaald" : `stap ${doelStap(k, doelVan(k.doel)) + 1} van de ${doelVan(k.doel).st.length}`}.</p>` : ""}${rapport(k)}${(() => { const v = Object.values(k.stats || {}), n = v.filter(s => s[4] >= 3).length, b = v.filter(s => s[4] > 0 && s[4] < 3).length; return n + b ? `<p class="txtp" style="margin-top:10px"><b>${n} opgaven zitten er goed in</b> (op drie verschillende dagen goed, met steeds meer tijd ertussen). ${b} zijn onderweg.</p>` : ""; })()}${lastig.length ? `<p class="txtp" style="margin-top:10px">Sommen die terugkomen: ${lastig.map(x => esc(x.replace("x", " × ").replace(":", " : ").replace("+", " + ").replace("-", " − "))).join(", ")}.</p>` : ""}${toetsBox(k, i)}<h2>Niveau en speeltijd</h2><div class="box"><p class="txtp" style="margin-bottom:14px">Het spel schat na elk antwoord wat ${esc(k.name)} kan: ${VAKKEN.map(v => `<b>${v.naam}</b> ${niveauTekst(k, v.id)}`).join(", ")}. Past een andere groep beter, dan krijgt ${esc(k.name)} vanzelf andere levels.</p>${velden(k)}<p class="txtp" style="margin-bottom:14px">Je hoeft de groep dus niet zelf bij te houden. Zet je hem toch zelf anders, dan begint de schatting voor dat vak opnieuw. Monsters en minuten blijven bewaard.</p><button class="b" data-a="bewaar">Opslaan</button></div><button class="b w s" data-a="wis" style="color:var(--no)">Speler verwijderen</button></div>`, LILA);
 }
 const kopieer = async (t, ok) => { try { await navigator.clipboard.writeText(t); toast(ok); return true; } catch { return false; } };
+
+/* ---------- toets van school ---------- */
+let TF = null; // de toets die nu klaargezet wordt
+const datum = d => dagVan(d).toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+const toetsNaam = t => `Toets ${vakVan(t.vak).naam.toLowerCase()}`;
+function toetsMaak(k, terugNaar) {
+  TF = { k, terug: terugNaar, vak: "t", g: k.t, on: {}, d: "" };
+  show(`<header class="top"><button class="t" data-a="toets-weg">${ic("terug")}Terug</button><b style="flex:1">Toets voor ${esc(k.name)}</b></header><div class="pg" id="tst"></div>`, LILA); toetsForm();
+}
+function toetsForm() {
+  const f = TF, D = [...Array(35)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() + i + 1); return x; }).filter(x => x.getDay() % 6).map(x => dag(x)), keuze = toetsKeuze(f.vak, f.g), n = Object.keys(f.on).filter(id => f.on[id] === 1 || f.on[id].length).length;
+  const tegel = d => `<button data-a="toets-deel" data-v="${d.id}" class="${f.on[d.id] ? "on" : ""}" aria-pressed="${!!f.on[d.id]}">${ic(d.ic)}<span>${d.naam}</span></button>`, los = d => f.on[d.id] && d.set ? `<div class="box tl"><b>${d.id === "keer" || d.id === "deel" ? `Welke ${d.naam.toLowerCase()}?` : `${d.naam}: wat staat op de lijst?`}</b> <button class="b w s" data-a="toets-alles" data-v="${d.id}">${f.on[d.id].length === d.set.length ? "Alles uit" : "Alles aan"}</button><div class="kz">${d.set.map(x => `<button data-a="toets-plek" data-v="${d.id}|${x}" class="${f.on[d.id].includes(x) ? "on" : ""}" aria-pressed="${f.on[d.id].includes(x)}">${x}</button>`).join("")}</div></div>` : "";
+  const koppen = [...new Set(keuze.map(d => d.kop || ""))];
+  document.getElementById("tst").innerHTML = `<h1>Wanneer is de toets?</h1><div><select id="t-dag" class="tsel" aria-label="Dag van de toets"><option value="">Kies een dag</option>${D.map(d => `<option value="${d}" ${f.d === d ? "selected" : ""}>${datum(d)} (${overDagen(nogDagen(d))})</option>`).join("")}</select></div>
+<h2>Welk vak?</h2><div class="kz tv">${VAKKEN.map(v => `<button data-a="toets-vak" data-v="${v.id}" class="${f.vak === v.id ? "on" : ""}">${v.naam}</button>`).join("")}</div>${f.vak === "t" ? "" : `<h2>Stof van welke groep?</h2><div class="kz tv">${GR.map(g => `<button data-a="toets-groep" data-v="${g}" class="${f.g === g ? "on" : ""}">${g}</button>`).join("")}</div>`}
+<h2>Wat moet je kennen?</h2><p class="txtp" style="margin-bottom:12px">Tik aan wat op de lijst van school staat.</p>${koppen.map(kp => { const x = keuze.filter(d => (d.kop || "") === kp); return `${kp ? `<h3 class="tkop">${kp}</h3>` : ""}<div class="dt">${x.map(tegel).join("")}</div>${x.map(los).join("")}`; }).join("")}
+<div style="margin-top:22px;margin-bottom:22px"><button class="b" data-a="toets-klaar" ${n && f.d ? "" : "disabled"}>${ic("speel")}Klaarzetten</button>${n && f.d ? "" : `<p class="txtp" style="margin-top:10px">${f.d ? "Tik nog aan wat er op de toets komt." : "Kies nog een dag."}</p>`}</div>`;
+  document.getElementById("t-dag").addEventListener("change", e => { TF.d = e.target.value; toetsForm(); });
+}
+function toetsScherm(id) {
+  const t = (kid.toetsen || []).find(x => x.id === id) || toetsVan(kid); if (!t) return kaartScherm();
+  const n = nogDagen(t.d), af = !!t.dagen[dag()], proef = proefNu(t), L = nogDagen(t.d, t.van), D = [...Array(Math.min(L, 9) + 1)].map((_, i) => { const x = dagVan(t.d); x.setDate(x.getDate() - Math.min(L, 9) + i); return dag(x); }), laatste = (t.proef || []).slice(-1)[0];
+  show(`<div class="full">${decor(3)}${terug("kaart")}<div class="mid"><div class="panel tsp"><h1>${toetsNaam(t)}</h1><p><b>${n ? `De toets is ${overDagen(n)}, op ${datum(t.d)}.` : "Vandaag is je toets. Veel succes!"}</b></p><div class="tdg">${D.map(d => `<span class="${t.dagen[d] ? "ja" : ""} ${d === dag() ? "nu" : ""} ${d === t.d ? "toets" : ""}">${d === t.d ? ic("vlag") : t.dagen[d] ? "✓" : ""}<small>${dagVan(d).toLocaleDateString("nl-NL", { weekday: "short" }).replace(".", "")}</small></span>`).join("")}</div>${laatste ? `<p>Laatste proeftoets: ${laatste.g} van de ${laatste.n} goed.</p>` : ""}<p>${af ? "Je hebt vandaag al geoefend. Goed gedaan! Nog een keer mag." : !n ? "Nog even warm worden? Doe een klein rondje." : proef ? "Tijd voor de proeftoets! Je krijgt geen hulp. Daarna zie je wat je nog kunt oefenen." : "Elke dag een klein stukje, dan onthoud je het beter."}</p><div class="row"><button class="b" data-a="toets-start" data-v="${t.id}|${proef ? 1 : 0}">${ic("speel")}${proef ? "Start de proeftoets" : "Oefenen"}</button><button class="b w s" data-a="toets-start" data-v="${t.id}|${proef ? 0 : 1}">${proef ? "Liever oefenen" : "Proeftoets"}</button></div></div></div></div>`, GROND[3]);
+}
+function toetsStart(v) {
+  const [id, p] = v.split("|"), t = kid.toetsen.find(x => x.id === id), rij = +p ? proefRij(t) : toetsRij(t, kid.stats), c = Object.keys(kid.caught).map(Number);
+  F = { i: "toets", t: 0, toets: t, proef: +p, rij, n: rij.length, foe: c.length ? pick(c) : mon(0), uit: [], gelezen: " " }; begin("toets");
+}
+function toetsEinde() {
+  const f = F, t = f.toets, k = kid, eerst = !t.dagen[dag()], p = f.goed / f.n; F = null;
+  t.dagen[dag()] = 1; if (f.proef) t.proef = (t.proef || []).concat({ d: dag(), g: f.goed, n: f.n }).slice(-10);
+  k.log.push({ t: Date.now(), l: (f.proef ? "Proeftoets " : "Oefenen voor toets ") + vakVan(t.vak).naam.toLowerCase(), g: f.goed, n: f.n }); k.log = k.log.slice(-150);
+  const win = eerst || p >= .7 ? k.win : 0; k.sec += win; const pak = verdien(f.goed * 10), sl = f.proef && p >= .8 ? sleutel() : ""; save(); setTimeout(() => meld(k), 0);
+  const delen = toetsDelen(t).map(d => ({ naam: d.naam, u: f.uit.filter(x => x[0].deel === d.id) })).filter(d => d.u.length), fout = f.uit.filter(x => !x[1]).map(x => x[0]);
+  toon([[523, 0, .15], [659, .13, .15], [784, .26, .15], [1047, .39, .45]]); if (p >= .7) confetti();
+  show(`<div class="full res">${decor(3)}${terug("kaart")}<div class="mid"><div class="big">${ik(k)}</div><div class="panel"><h1>${f.goed} van de ${f.n} goed!</h1><p>${f.proef ? p >= .9 ? "Je bent er klaar voor!" : p >= .7 ? "Dat gaat al goed. Wat nog fout ging, komt terug als je oefent." : "Goed dat je nu weet wat je nog kunt oefenen. Dat komt vanzelf terug." : nogDagen(t.d) > 1 ? "Klaar voor vandaag! Morgen een nieuw stukje." : "Klaar voor vandaag!"}</p>${f.proef && delen.length > 1 ? `<div class="tdl">${delen.map(d => { const g = d.u.filter(x => x[1]).length; return `<div class="log"><span>${esc(d.naam)}</span><b>${g} van de ${d.u.length}</b></div>`; }).join("")}</div>` : ""}${f.proef && fout.length ? `<div class="tdl"><b>Dit moest het zijn:</b>${fout.slice(0, 6).map(q => `<div class="log"><span>${q.type === "num" && (q.sum || q.post) ? `${q.pre || q.sum} <b>${nl(q.ans)}</b> ${q.post || ""}` : q.type === "pick" && q.text && !q.plaat ? `${q.text} <b>${q.ans}</b>` : q.why}</span></div>`).join("")}</div>` : ""}<div class="plus pt">+ ${f.goed * 10} punten</div>${pak ? `<p>${pak}</p>` : ""}${win ? `<div class="plus">+ ${win} seconden Speelhal</div>` : ""}${sl}<div class="row"><button class="b" data-a="kaart">${ic("verder")}Verder</button><button class="b w" data-a="toets" data-v="${t.id}">Nog een keer</button></div></div></div></div>`, GROND[3]);
+}
+const toetsBox = (k, i) => `<h2>Toets op school</h2><div class="box">${(k.toetsen || []).map(t => { const n = nogDagen(t.d), dg = Object.keys(t.dagen).length, p = (t.proef || []).slice(-1)[0]; return `<div class="log"><span>${toetsNaam(t)}: ${toetsDelen(t).map(d => esc(d.naam.toLowerCase())).join(", ")}<small>${datum(t.d)}${n >= 0 ? `, ${overDagen(n)}` : " (geweest)"}. ${dg} ${dg === 1 ? "dag" : "dagen"} geoefend.${p ? ` Laatste proeftoets: ${p.g} van de ${p.n} goed.` : ""}</small></span><button class="b w s" data-a="toets-wis" data-v="${i}|${t.id}" style="color:var(--no)">Weg</button></div>`; }).join("") || `<p class="txtp">Komt er een toets aan? Kies de dag en wat ${esc(k.name)} moet kennen. Het spel verdeelt het oefenen over de dagen.</p>`}<div style="margin-top:14px"><button class="b s" data-a="toets-nieuw" data-v="${i}">${ic("nieuw")}Toets klaarzetten</button></div></div>`;
 
 /* ---------- knoppen ---------- */
 const doe = {
@@ -457,6 +504,14 @@ const doe = {
   stop: () => { const b = app.querySelector(".x"); if (b.dataset.z || !F.bezig) return F = null, kaartScherm(); b.dataset.z = 1; b.lastChild.textContent = "Echt stoppen?"; if (hulp()) zegt("Echt stoppen? Tik dan nog een keer."); setTimeout(() => { if (document.contains(b)) { delete b.dataset.z; b.lastChild.textContent = "Terug"; } }, 2500); },
   cijfer: v => { if (F.wacht) return; if (v === "w") F.inp = F.inp.slice(0, -1); else if (F.inp.length < 7 && !(v === "," && (!F.q.dec || F.inp.includes(",") || !F.inp))) F.inp += v; document.getElementById("inp").textContent = F.inp || "\u00a0"; },
   ok: () => { if (F.wacht) return; if (F.q.type === "set") return antwoord(F.t); if (F.inp) antwoord(parseFloat(F.inp.replace(",", "."))); },
+  toets: id => toetsScherm(id), "toets-start": toetsStart,
+  "toets-nieuw": i => i == null || i === "" ? toetsMaak(kid, leerhal) : toetsMaak(db.kids[i], () => kindScherm(+i)), "toets-weg": () => { const f = TF; TF = null; f.terug(); },
+  "toets-vak": v => { TF.vak = v; TF.g = TF.k[v]; TF.on = {}; toetsForm(); }, "toets-groep": g => { TF.g = +g; TF.on = {}; toetsForm(); },
+  "toets-deel": id => { const d = toetsKeuze(TF.vak, TF.g).find(x => x.id === id); if (TF.on[id]) delete TF.on[id]; else TF.on[id] = d.set ? id === "keer" || id === "deel" ? [] : d.set.slice() : 1; toetsForm(); },
+  "toets-alles": id => { const d = toetsKeuze(TF.vak, TF.g).find(x => x.id === id); TF.on[id] = TF.on[id].length === d.set.length ? [] : d.set.slice(); toetsForm(); },
+  "toets-plek": v => { const [id, x] = v.split("|"), a = TF.on[id], j = a.indexOf(x); if (j < 0) a.push(x); else a.splice(j, 1); toetsForm(); },
+  "toets-klaar": () => { const f = TF, on = {}; Object.keys(f.on).forEach(id => { if (f.on[id] === 1 || f.on[id].length) on[id] = f.on[id]; }); if (!f.d || !Object.keys(on).length) return; f.k.toetsen = (f.k.toetsen || []).filter(t => nogDagen(t.d) > -15).concat({ id: Date.now().toString(36), vak: f.vak, d: f.d, van: dag(), on, dagen: {}, proef: [], gez: {} }); save(); TF = null; if (kid) kaartScherm(); else f.terug(); toast("De toets staat klaar!"); },
+  "toets-wis": (v, b) => { if (!b.dataset.z) { b.dataset.z = 1; b.textContent = "Zeker weten?"; return; } const [i, id] = v.split("|"), k = db.kids[i]; k.toetsen = k.toetsen.filter(t => t.id !== id); save(); kindScherm(+i); },
   kies: (v, b) => antwoord(v, b), verder: () => vraag(),
   draai: v => { if (F.wacht) return; F.t = (F.t + +v) % 720; wijzers(app.querySelector(".clk"), F.t); },
   maat: i => { kid.mon = i === "av" ? i : +i; save(); dex(); },
