@@ -9,7 +9,8 @@ const LEER = [
   { id: "blokken", naam: "Stoot het blok", uitleg: "Sleep je monster onder het blok met het goede antwoord. Laat los, dan springt het ertegenaan!" },
   { id: "lijn", naam: "Parachute", pad: "r", uitleg: "Waar hoort het getal op de lijn? Sleep de parachute naar de goede plek. Laat los om te landen!" },
   { id: "bouw", naam: "Woordtrein", pad: "l", uitleg: "Luister en kijk naar het plaatje. Tik de klanken in de goede volgorde, dan rijdt de trein weg!" },
-  { id: "ringen", naam: "Vliegles", uitleg: "Stuur je vliegtuig voor de ring met het goede antwoord. Laat los, dan vlieg je erdoorheen!" }
+  { id: "ringen", naam: "Vliegles", uitleg: "Stuur je vliegtuig voor de ring met het goede antwoord. Laat los, dan vlieg je erdoorheen!" },
+  { id: "water", naam: "Watergevecht", uitleg: "Spuit het monster van de steiger! Sleep naar de kraan met het goede antwoord en laat los." }
 ];
 // past deze vraag in een leerspel? Alleen korte antwoorden en geen lange teksten.
 const pastLes = q => !q.lijn && q.type !== "bouw" && ( q.type === "num" || q.type === "pick" && !q.lees && !q.html && q.opts.length > 1 && q.opts.every(o => String(o).length <= (/^Topo/.test(q.cat) ? 19 : 16)));
@@ -159,13 +160,38 @@ const LESSPEL = {
       s.opts.forEach(teken); const f = s.fase === "gaat" ? glad(s.f) : s.fase === "goed" ? 1 - glad(s.f) : s.fase === "fout" ? Math.max(0, 1 - s.f * 2) : 0, py = h - P * 1.5 + (H + R * .6 - h + P * 1.5) * f, k = 1 - f * .35;
       schim(g, s.bx, h - P * .25, P * 1.3 * k, .2); g.save(); g.translate(s.bx, py + Math.sin(tijd * 2.4) * 4); g.rotate(kantel + (s.fase === "fout" ? Math.sin(s.f * 22) * .2 : 0)); g.scale(k, k); g.fillStyle = "#b3262c"; g.beginPath(); g.ellipse(0, P * .27, P * 1.8, P * .17, 0, 0, 7); g.fill(); g.fillStyle = "#e0383e"; g.beginPath(); g.ellipse(0, P * .22, P * 1.75, P * .1, 0, 0, 7); g.fill(); bol(g, 0, P * .2, P * .52, "#ff8b80", "#d0303a"); g.drawImage(s.held, -P * .72, -P * 1.12, P * 1.44, P * 1.44); g.fillStyle = "#d8343b"; g.beginPath(); g.arc(0, P * .38, P * .5, -.15, Math.PI + .15); g.fill(); g.fillStyle = "#ffc928"; g.fillRect(-P * .62, P * .3, P * 1.24, P * .1); g.fillStyle = "#b3262c"; g.fillRect(-P * .6, P * .68, P * 1.2, P * .13); g.fillStyle = "#1f6fe0"; g.fillRect(-P * .08, P * .34, P * .16, P * .5); g.restore();
       s.knal = [B * (Math.max(0, s.i) + .5), H];
+    } },
+  // Watergevecht tegen het monster van dit level: elk goed antwoord spuit het verder van de steiger, bij het laatste valt het in het water.
+  water: { n: 3, gaat: .5,
+    waar: (s, x) => grens(0, Math.floor(x / (s.b / s.opts.length)), s.opts.length - 1),
+    teken(s) {
+      const { b, h, g, top, tijd } = s, n = s.opts.length, B = b / n, KY = h - Math.min(h * .13, 86), G = KY - Math.min(h * .12, 74), R = Math.min((G - top) * .4, b * .12), doel = s.fase === "kies" || s.fase === "in" ? s.mik : s.i, rand = b * .84, goed = s.fase === "goed", fout = s.fase === "fout";
+      const f = goed ? glad(Math.min(1, s.f * 1.5)) : 0, stap = (rand - b * .42) / s.n, mx = b * .42 + stap * (s.nr + (goed ? f : 0)) + R * .2, laatste = goed && s.nr + 1 >= s.n, val = laatste ? Math.max(0, s.f - .45) / .55 : 0, X = b * .13, sx = X + R * 1.12, sy = G - R * .82;
+      g.fillStyle = verloop(g, h, "#7fd3f5", "#effbff"); g.fillRect(0, 0, b, h); bol(g, b * .9, top + R * .4, R * .32, "#fffbe0", "#ffe58a"); for (let i = 0; i < 4; i++) wolk(g, (i * b * .33 + tijd * 8) % (b * 1.3) - b * .1, top + (G - top) * (.1 + i * .13 % .3), 16 + i % 3 * 9);
+      heuvels(g, b, h, 60, G - R * .5, h * .03, .006, "#b5dfa0"); g.fillStyle = verloop(g, h, "#4fb4ee", "#0b5c9a"); g.fillRect(0, G + R * .28, b, h); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 4; g.beginPath(); for (let i = 0; i <= b; i += 14) { const y = G + R * .3 + Math.sin(i * .04 + tijd * 3) * 4; i ? g.lineTo(i, y) : g.moveTo(i, y); } g.stroke();
+      g.fillStyle = "#8a4f20"; for (let i = 0; i < 5; i++) g.fillRect(rand * (i + .4) / 5, G, 14, h); g.fillStyle = "#c98537"; g.fillRect(0, G, rand + R * .1, R * .2); g.fillStyle = "#a8642c"; for (let i = 0; i < 14; i++) g.fillRect((rand + R * .1) * i / 14, G, 3, R * .2);
+      // het monster
+      const vij = s.plaat(s.foe == null ? 5 : s.foe), nat = goed ? Math.sin(s.f * 40) * R * .06 : 0, boos = fout && s.f < .7 ? Math.sin(s.f * 30) * .06 : 0; schim(g, mx, G + 5, R * .8 * (1 - val), .2);
+      g.save(); g.translate(mx + nat + val * R * 1.3, G - R * .9 - (laatste ? Math.sin(Math.min(1, val * 1.2) * Math.PI) * R * .9 - val * R * 3 : 0)); g.rotate(goed ? .12 * Math.sin(s.f * Math.PI) + val * 5 : boos); g.drawImage(vij, -R, -R, R * 2, R * 2); g.restore();
+      // jij, met de slang vanaf de gekozen kraan
+      const kx = doel >= 0 ? B * (doel + .5) : X; g.lineWidth = R * .2; g.lineCap = "round"; g.strokeStyle = "#7d1d28"; g.beginPath(); g.moveTo(kx, KY - 20); g.bezierCurveTo(kx, G + R * .5, X - R * .2, G + R * .7, X - R * .1, G - R * .5); g.stroke(); g.lineWidth = R * .13; g.strokeStyle = "#e0383e"; g.stroke();
+      const spr = goed ? Math.abs(Math.sin(s.f * 8)) * R * .18 : 0; schim(g, X, G + 5, R * .85, .2); g.drawImage(s.held, X - R, G - R * 1.9 - spr, R * 2, R * 2); g.lineWidth = R * .3; g.strokeStyle = "#2b1b4d"; g.beginPath(); g.moveTo(X + R * .4, sy + R * .24); g.lineTo(sx, sy); g.stroke(); g.lineWidth = R * .2; g.strokeStyle = "#ffc928"; g.stroke();
+      const straal = (x0, y0, x1, y1, d, p) => { const c = Math.min(y0, y1) - R * .55, k = [x0 + (x1 - x0) * p, 0]; for (const [w, kl] of [[d, "#2f9be0"], [d * .5, "#c2ecff"]]) { g.lineWidth = w; g.lineCap = "round"; g.strokeStyle = kl; g.beginPath(); for (let i = 0; i <= 14; i++) { const q = p * i / 14, x = x0 + (x1 - x0) * q, y = (1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * c + q * q * y1; i ? g.lineTo(x, y) : g.moveTo(x, y); k[1] = y; } g.stroke(); } return k; };
+      const spat = (x, y, n) => { g.fillStyle = "#4fb4ee"; for (let i = 0; i < n; i++) { const a = i * 2.4 + tijd * 9, r = R * (.25 + (i * .37 + tijd * 3) % 1 * .75); g.beginPath(); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * .8, R * (.05 + i % 3 * .025), 0, 7); g.fill(); } };
+      if (s.fase === "gaat") { if (s.i === s.juist) straal(sx, sy, mx - R * .5, G - R, R * .32, glad(s.f)); else { g.fillStyle = "#4fb4ee"; for (let i = 0; i < 4; i++) { const q = (s.f * 2 + i / 4) % 1; g.beginPath(); g.arc(sx + q * R * .3, sy + q * q * R * .8, R * .07, 0, 7); g.fill(); } } }
+      else if (goed && !val) { straal(sx, sy, mx - R * .5, G - R, R * (.5 - s.f * .2), 1); spat(mx - R * .5, G - R, 16); }
+      else if (fout && s.f < .75) { straal(mx - R * .6, G - R * .7, X + R * .3, G - R * 1.2, R * .3, Math.min(1, s.f * 4)); if (s.f > .25) spat(X + R * .2, G - R * 1.2, 14); }
+      if (val > .75) spat(mx + R * 1.4, G + R * .4, 20);
+      // de kranen met de antwoorden
+      s.opts.forEach((o, i) => { const x = B * (i + .5), aan = s.fase === "fout" ? i === s.juist : doel === i, bh = Math.min(66, h - KY + 4), bw = Math.min(B * .88, 260); g.globalAlpha = (fout && i !== s.juist ? .45 : 1) * (s.fase === "in" ? glad(s.f) : 1); g.fillStyle = aan ? "#e0383e" : "#7d6f9c"; g.fillRect(x - 9, KY - 26, 18, 30); g.save(); g.translate(x, KY - 28); g.rotate(aan ? s.tijd * 5 : 0); g.fillRect(-20, -4, 40, 8); g.fillRect(-4, -12, 8, 24); g.restore(); bord(g, x, KY + bh * .3, bw, bh * .92, o, aan); g.globalAlpha = 1; });
+      s.knal = [mx, G - R];
     } }
 };
 // Start een leerspel in el. o = {svg, plaat, toon, n, top(), klaar op antwoord: kies(label) => goed?}. Geeft {vraag(labels, juist, nr), stop()}.
 function startLes(id, el, o) {
   const c = el.querySelector("canvas"), g = c.getContext("2d"), L = LESSPEL[id], b = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   c.width = b * dpr; c.height = h * dpr; g.scale(dpr, dpr); const held = beeldVan(o.svg), album = {};
-  const s = { b, h, g, held, plaat: n => { const i = album[n] = album[n] || beeldVan(o.plaat(n)); return i.complete && i.naturalWidth ? i : held; }, top: 0, opts: [], mik: -1, fase: "leeg", i: -1, juist: -1, f: 0, tijd: 0, nr: 0, n: o.n };
+  const s = { b, h, g, held, plaat: n => { const i = album[n] = album[n] || beeldVan(o.plaat(n)); return i.complete && i.naturalWidth ? i : held; }, top: 0, opts: [], mik: -1, fase: "leeg", i: -1, juist: -1, f: 0, tijd: 0, nr: 0, n: o.n, foe: o.foe };
   let uit = false, vorig = 0, duurF = 1, vast = false, vonk = []; const zet = (fase, d) => { s.fase = fase; duurF = d; s.f = 0; };
   aanraak(c, (n, x, y) => {
     if (uit || s.fase !== "kies" && s.fase !== "in") return; s.x = x; s.y = y;

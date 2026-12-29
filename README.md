@@ -9,19 +9,20 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken,
 - Vakken: Rekenen (18 levels in 3 werelden), Klokkijken (12 levels in 2 werelden), Taal (12 levels in 2 werelden, van losse woorden tot teksten begrijpen) en Topografie (12 levels in 2 werelden: plattegrond, windrichtingen, provincies, Europa, de wereld). Een nieuw vak is een regel in `VAKKEN` (`voortgang.js`) plus werelden en monsters. Bij 70% meteen goed vang je het monster. Fouten krijgen uitleg en komen vaker terug.
 - Elk verslagen monster geeft 30 seconden Speelhal (per kind in te stellen). Het kind kiest zelf een spel; tijd die over is blijft bewaard.
 - Iedere speler ontwerpt een eigen monster; bijzondere onderdelen komen vrij door monsters te vangen, kostuums door punten te verdienen.
-- Acht leerspellen (`leerspel.js`) gebruiken dezelfde opgaven als de levels: vliegen, gooien, zoeken, stuiteren of springen naar het goede antwoord. In elke wereld speel je er hoogstens drie levels mee (plaatje van een spelcomputer op de kaart).
-- Elk spel in de Speelhal heeft tien niveaus (`w.n`). Hogere niveaus open je met sleutels, en die verdien je alleen met leren: een nieuw monster, een stap in je doel of een extra lastig gevecht. Groep 3 begint op niveau 1, groep 5 op niveau 3.
-- Mijn doel (`doelen.js`): het spel kiest zelf een doel: wat het minst goed gaat, op een stap die past. Zelf kiezen, zoals de tafel van 12, kan ook.
+- Negen leerspellen (`leerspel.js`) zijn onderdeel van de levels en gebruiken dezelfde opgaven: vliegen, gooien, zoeken, stuiteren, springen of water spuiten naar het goede antwoord. Er is geen los menu voor: de kaart kiest het spel (plaatje van een spelcomputer).
+- Schat: het vijfde level van elke wereld mengt alles tot nu toe. Vijf schatten geven 100 punten extra.
+- In elk gewoon level komen hoogstens twee opgaven terug die vandaag aan de beurt zijn.
+- Elk spel in de Speelhal heeft tien niveaus (`w.n`). Hogere niveaus open je met sleutels, en die verdien je alleen met leren: een nieuw monster, een stap in een doel of een extra lastig gevecht. Groep 3 begint op niveau 1, groep 5 op niveau 3.
+- Doel (`doelen.js`): een ouder kan iets kiezen om extra te oefenen, zoals de tafel van 12. Dan gaan 3 van de 10 opgaven in de levels van dat vak daarover. Het spel doet een voorstel op basis van wat het minst goed gaat.
 - Niveau (`schatting.js`): start is de groep. Na elk antwoord schuift per vak een schatting; na een level stapt het spel zo nodig een groep omhoog of omlaag.
 - Toets van school (`toets.js`): kies dag, vak en onderdelen (bij topografie losse plaatsen). Elke dag een klein stukje: fouten eerst, dan nieuwe stof verdeeld over de dagen. Twee dagen ervoor een proeftoets zonder hulp.
-- Trappen: Elk doel is een trap. Bij 8 van de 10 goed ga je een stap omhoog, bij minder dan 5 een stap terug. Gehaalde stappen komen terug in de Schat van vandaag.
+- Trappen: elk doel is een trap. Na 8 doelopgaven gaat het bij 7 of meer goed een stap omhoog, bij minder dan 4 een stap terug.
 - Dit kan ik al: het kind ziet zelf wat het beheerst, met een tafelkaart. Een level met drie sterren stelt iets nieuws of "extra lastig" voor. Is alles gehaald, dan kun je naar de levels van de volgende groep.
-- Spellen gaan open door monsters te vangen: vliegen (1), verstoppertje (2), bowlen (3), duikplank (4), achtbaan (6), springavontuur (8), piloot (11). Punten geven kostuums.
+- Spellen gaan open door monsters te vangen: vliegen (1), verstoppertje (2), bowlen (3), duikplank (4), snake (5), achtbaan (6), knikkerbaan (7), springavontuur (8), slangenstrijd (9), piloot (11). Punten geven kostuums. Een ouder kan per speler "Alles open" aanzetten om alles uit te proberen.
 - iPad-tijd verdienen kan per kind aan; dan is 15 minuten een bon. Een ouder geeft de tijd via Schermtijd; de app blokkeert zelf niets.
 - Voorlezen gebruikt de Nederlandse stem van het toestel. Is die er niet, dan flitst het woord kort in beeld.
-- Watergevecht: twee spelers op één scherm, elk met opgaven op het eigen niveau (`samen.js`).
 - Voor ouders (startscherm, met een code van vier cijfers): per vak wat goed gaat en wat lastig is, vakken en Speelhalspellen aan- en uitzetten, een daggrens voor de Speelhal, een toets klaarzetten, niveau en back-up. De code houdt kinderen buiten; het is geen echte beveiliging.
-- Bestanden: `vragen.js` (rekenen en klok), `lezen.js` (taal), `topo.js` (topografie), `kaarten.js` (kaarten, gemaakt van [Natural Earth](https://www.naturalearthdata.com), rechtenvrij), `monsters.js` (tekeningen), `spelletjes.js` (Speelhal), `spel.js` (spel en voortgang).
+- Bestanden: `vragen.js` (rekenen en klok), `lezen.js` (taal), `topo.js` (topografie), `kaarten.js` (kaarten, gemaakt van [Natural Earth](https://www.naturalearthdata.com), rechtenvrij), `monsters.js` (tekeningen), `spelletjes.js` en `spellen2.js` (Speelhal), `spel.js` (spel en voortgang).
 
 ## Meekijken op de telefoon van een ouder
 
@@ -36,7 +37,7 @@ Na elk level stuurt de iPad voornaam, niveau en resultaten naar een Cloudflare W
 
 Keuzes en waar ze op steunen. Het zijn aanwijzingen uit onderzoek, geen bewijs dat deze app werkt.
 
-- **Zelf ophalen en spreiden.** Opgaven komen na 1, 3, 7, 16 en 35 dagen terug; na een fout de volgende dag. De "Schat van vandaag" mengt ze door elkaar. Oefenen door jezelf te toetsen en gespreid oefenen kregen de hoogste waardering in [Dunlosky e.a. (2013)](https://www.aft.org/ae/fall2013/dunlosky); in groep 4 werkte [tafels ophalen beter dan opzeggen](https://research.ou.nl/en/publications/the-effect-of-retrieval-practice-on-fluently-retrieving-multiplic/) (48 kinderen). De precieze dagen zijn een eigen keuze.
+- **Zelf ophalen en spreiden.** Opgaven komen na 1, 3, 7, 16 en 35 dagen terug; na een fout de volgende dag. Ze komen terug in gewone levels en in de schatlevels. Oefenen door jezelf te toetsen en gespreid oefenen kregen de hoogste waardering in [Dunlosky e.a. (2013)](https://www.aft.org/ae/fall2013/dunlosky); in groep 4 werkte [tafels ophalen beter dan opzeggen](https://research.ou.nl/en/publications/the-effect-of-retrieval-practice-on-fluently-retrieving-multiplic/) (48 kinderen). De precieze dagen zijn een eigen keuze.
 - **Uitleg met een tekening na een fout.** De informatie in feedback doet ertoe: [Wisniewski, Zierer en Hattie (2020)](https://pmc.ncbi.nlm.nih.gov/articles/PMC6987456). Tekeningen en de getallenlijn staan in de [WWC-praktijkgids rekenen](https://ies.ed.gov/ncee/wwc/PracticeGuide/26).
 - **Getallenlijn (Parachute).** Goed schatten op de lijn hangt samen met rekenprestaties: [Schneider e.a. (2018)](https://www.uni-trier.de/fileadmin/fb1/prof/PSY/PAE/Team/Schneider/SchneiderEtAl2018.pdf). Dat is samenhang, geen bewezen oorzaak.
 - **Woorden bouwen uit klanken (Woordtrein).** Klanken aan letters koppelen en woorden schrijven en lezen: [WWC-praktijkgids lezen](https://ies.ed.gov/ncee/wwc/PracticeGuide/21).

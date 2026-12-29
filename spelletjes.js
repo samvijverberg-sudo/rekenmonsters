@@ -5,15 +5,19 @@ const HAL = [
   { id: "vlieg", naam: "Vliegen", nodig: 1, uitleg: "Houd je vinger op het scherm om te stijgen. Laat los om te dalen. Pak sterren en ontwijk de donderwolken!", eenheid: "sterren" },
   { id: "zoek", naam: "Verstoppertje", nodig: 2, uitleg: "Kijk waar de monsters zich verstoppen. Dan gaat het licht uit! Druk op de plek waar ze zitten, of schijn met je zaklamp. Pas op voor het spook!", eenheid: "gevonden" },
   { id: "bowl", naam: "Bowlen", nodig: 3, uitleg: "Veeg met je vinger omhoog om de bal te gooien. Een strike geeft 10 extra!", eenheid: "punten" },
-  { id: "duik", naam: "Duikplank", nodig: 4, uitleg: "Tik als het balkje groen is, dan spring je hoog. Houd in de lucht je vinger vast om salto's te maken. Laat op tijd los, zodat je recht in het water komt!", eenheid: "punten" },
+  { id: "duik", naam: "Duikplank", nodig: 4, uitleg: "Trek je monster achteruit en laat los. De plank schiet je weg! Houd in de lucht je vinger vast om salto's te maken. Kom je in de zwemband?", eenheid: "punten" },
+  { id: "snake", naam: "Snake", nodig: 5, uitleg: "Veeg omhoog, omlaag, naar links of naar rechts. Eet de hapjes en word steeds langer. Bots niet tegen jezelf!", eenheid: "punten" },
   { id: "baan", naam: "Achtbaan", nodig: 6, uitleg: "Tik om te springen. Pak sterren, spring over de gaten en houd je vast in de looping!", eenheid: "sterren" },
+  { id: "rol", naam: "Knikkerbaan", nodig: 7, uitleg: "Sleep met je vinger om de bal te sturen. Blijf op de baan, pak de munten en vlieg over de schansen!", eenheid: "munten" },
   { id: "ren", naam: "Springavontuur", nodig: 8, uitleg: "Tik om te springen. Houd langer vast om hoger te springen. Spring op de slijmpjes, stoot tegen de blokken en pak de sterren!", eenheid: "sterren" },
+  { id: "slang", naam: "Slangenstrijd", nodig: 9, uitleg: "Sleep om je slang te sturen. Eet slangen met een kleiner getal, dan groei je. Blijf weg van slangen met een groter getal!", eenheid: "punten" },
   { id: "piloot", naam: "Piloot", nodig: 11, uitleg: "Sleep met je vinger om het vliegtuig te sturen. Vlieg door de ringen en ontwijk de luchtballonnen!", eenheid: "ringen" }
 ];
 // Niveau 1 tot en met 10 per spel (w.n). Hoger is sneller en krapper, en bij sommige niveaus komt er iets nieuws bij.
 const NIVMAX = 10, NIEUWS = {
   vlieg: { 3: "De wolken gaan bewegen", 5: "Pas op voor vuurballen" }, zoek: { 3: "De monsters sluipen weg", 5: "Je zaklamp wordt kleiner" }, bowl: { 3: "De pijl beweegt", 5: "Er schuift een muurtje voor" },
-  duik: { 3: "Je krijgt opdrachten", 5: "Het balkje gaat veel sneller" }, baan: { 3: "Twee gaten achter elkaar", 5: "Superhoge snelheid" }, ren: { 3: "Er staan stekels", 5: "Er vliegen vleermuizen" }, piloot: { 3: "De ringen bewegen", 5: "De ringen worden kleiner" }
+  duik: { 3: "De zwemband drijft weg", 5: "Pas op voor de meeuw" }, baan: { 3: "Twee gaten achter elkaar", 5: "Superhoge snelheid" }, ren: { 3: "Er staan stekels", 5: "Er vliegen vleermuizen" }, piloot: { 3: "De ringen bewegen", 5: "De ringen worden kleiner" },
+  snake: { 3: "Er staan muurtjes", 5: "De rand is nu ook een muur" }, rol: { 3: "Er schuiven palen heen en weer", 5: "Stukken baan zonder hek" }, slang: { 3: "Grote slangen jagen op jou", 5: "Er komen snelle slangen bij" }
 };
 const nieuwsVan = (id, n) => NIEUWS[id][n] || "Sneller en lastiger";
 function sterPad(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .48 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
@@ -241,36 +245,93 @@ const SPEL = {
   },
 
   duik(w) {
-    const { b, h, g } = w, m = Math.min(b, h), R = m * .1, PX = b * .3, PY = h * .3, WY = h * .8;
-    let fase = "wacht", t = 0, x = PX, y = PY, vy = 0, hoek = 0, houd = false, kracht = 0, zin = "", taak = 0, plons = [], spat = 0;
-    const VAL = h * 1.15; // zwaartekracht past bij de hoogte van het scherm
-    const opnieuw = () => { fase = "wacht"; t = 0; x = PX; y = PY; vy = 0; hoek = 0; houd = false; taak = w.n > 2 ? 1 + Math.floor(Math.random() * 2) : 0; }, SN = 3.2 * (1 + (w.n - 1) * .09) * (w.n > 4 ? 1.2 : 1);
-    opnieuw();
+    // Trek je monster achteruit, de plank buigt mee, laat los en vlieg. Maten in de spelwereld: het water is y = 0, een monster is ongeveer 2,5 breed.
+    const { b, h, g } = w, PH = 4.6, ZW = 11, TX = 0, D = Math.min(20, Math.max(9, b / h * 12)) - 1.5, zoom0 = Math.min(b / (D + 9), h / 13.5), trekmaat = Math.min(b, h) * .3, VM = Math.sqrt(ZW * (D + 2) * (D + 2) / (D + 7.7)) * 1.13; // hard genoeg om net voorbij de zwemband te komen
+    let fase = "mik", t = 0, x = TX, y = PH + 1.1, vx = 0, vy = 0, hoek = 0, draai = 0, houd = false, van = null, px = 0, py = 0, na = 9, slag = 0, bonus = 0, zin = "", nr = 0, ding = {}, spat = [], roep = [], hup = 0;
+    const camMik = () => [D / 2 - .6, h * .33 / zoom0, zoom0]; let [cx, cy, cu] = camMik();
+    const roepen = (tx, a, c) => roep.push({ t: 0, tx, x: a, y: c });
+    const spetter = (a, n, kr) => { for (let i = 0; i < n; i++) spat.push({ x: a, y: .1, vx: (Math.random() - .5) * 9 * kr, vy: (3 + Math.random() * 8) * kr, r: .07 + Math.random() * .16 }); };
+    const nieuw = () => {
+      nr++; fase = "mik"; t = 0; vx = vy = hoek = draai = px = py = bonus = 0; houd = false; van = null; x = TX; y = PH + 1.1;
+      const ver = D * (.62 + Math.random() * .38), wal = nr % 2 === 0, A = wal ? D * .4 : D * (ver > D * .8 ? .5 : .98), top = PH + 5.5; ding = {
+        ring: { x: ver, x0: ver, r: Math.max(1.15, 1.75 - w.n * .06) }, wal: wal ? { x: ver > D * .8 ? D * .55 : D * 1.05, op: 0 } : null,
+        vlot: wal ? null : { x: A, los: false, st: [[-.8, .95, 0], [.8, .95, 0], [0, 2.35, 0], [0, 3.9, 1]].map(([a, c, m]) => ({ x: A + a, y: c, m, k: Math.floor(Math.random() * 18) + 3, vx: 0, vy: 0, h: 0, d: 0, los: false })) },
+        ballon: [0, 1].map(i => ({ x: D * (.3 + i * .33) + Math.random() * 1.6, y: PH + 1.2 + Math.random() * 2.6, kl: ["#e0383e", "#7a45c9", "#1c9a50", "#ff8a3c"][(nr + i) % 4], weg: 0 })),
+        ster: [0, 1, 2, 3, 4].map(i => { const f = (i + 1) / 6.2; return { x: TX + ver * f, y: PH + 1.5 + (top - PH) * 4 * f * (1 - f) * .85 - f * f * 3.2 }; }),
+        meeuw: w.n > 4 ? { x: D * .8, y: PH + 3 + Math.random() * 3, r: -1, t: 0 } : null };
+    };
+    const lanceer = () => { // richting is tegengesteld aan het trekken, harder trekken is harder schieten
+      const k = Math.hypot(px, py), v = 5 + (VM - 5) * k; let a = -px / k, c = py / k; if (a < .16) a = .16; if (c < -.3) c = -.3; const l = Math.hypot(a, c); return [a / l * v, c / l * v]; };
+    const plank = () => fase === "mik" ? -py * 1.5 : na < 2.5 ? slag * Math.exp(-na * 2.6) * Math.cos(na * 21) : 0; // hoe ver het uiteinde doorbuigt
+    const neerkomen = () => {
+      const rond = hoek / (Math.PI * 2), scheef = Math.abs(rond - Math.round(rond)) * 360, salto = Math.abs(Math.round(rond)), r = ding.ring, inRing = Math.abs(x - r.x) < r.r + .25, plat = scheef > 70 && scheef < 170 || scheef >= 70 && !inRing;
+      const punt = salto * 3 + (inRing ? 10 : 0) + (scheef < 30 ? 5 : plat ? 1 : 2); w.scoor(punt); fase = "nat"; t = 0; houd = false; spetter(x, plat ? 46 : 16, plat ? 1.35 : .8);
+      zin = `${inRing ? "In de band! " : ""}${salto ? `${salto} ${salto === 1 ? "salto" : "salto's"}! ` : ""}${inRing ? "" : plat ? "PLAT! " : scheef < 30 ? "Perfect! " : "Plons! "}+${punt + bonus}`;
+      w.toon(plat && !inRing ? [[150, 0, .12], [95, .08, .3]] : inRing ? [[523, 0, .1], [784, .1, .12], [1047, .2, .25]] : [[523, 0, .1], [784, .1, .18]], plat && !inRing ? "square" : "triangle");
+    };
+    const raak = (n, tx, a, c) => { bonus += n; w.scoor(n); if (tx) roepen(tx, a, c); };
+    nieuw();
     return {
-      neer() { if (fase === "wacht" && t > .15) { kracht = 1 - Math.abs(Math.sin(t * SN)); fase = "lucht"; vy = -h * (.42 + .4 * kracht); w.toon([[260 + kracht * 300, 0, .12], [420 + kracht * 400, .08, .15]]); t = 0; } else if (fase === "lucht") houd = true; },
-      op() { houd = false; },
+      neer(a, c) { if (fase === "mik") van = [a, c]; else if (fase === "lucht") { houd = true; hup = .12; } },
+      beweeg(a, c) { if (fase !== "mik" || !van) return; px = (a - van[0]) / trekmaat; py = (c - van[1]) / trekmaat; const l = Math.hypot(px, py); if (l > 1) { px /= l; py /= l; } if (px > .5) px = .5; if (py < -.35) py = -.35; },
+      op() { houd = false; if (fase !== "mik" || !van) return; van = null; if (Math.hypot(px, py) < .18) { px = py = 0; return; }
+        [vx, vy] = lanceer(); slag = -py * 1.5 || -.4; na = 0; fase = "lucht"; t = 0; x = TX; y = PH + 1.1; hoek = 0; px = py = 0; w.toon([[170, 0, .07], [340, .05, .08], [680, .11, .16]], "sawtooth"); },
+      bezig: () => fase === "lucht",
       stap(dt) {
-        t += dt; spat = Math.max(0, spat - dt); plons = plons.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += h * 1.6 * dt; return p.y < h; });
+        t += dt; na += dt; hup = Math.max(0, hup - dt); spat = spat.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= ZW * 1.4 * dt; return p.y > -.3; }); roep = roep.filter(p => (p.t += dt) < 1);
+        const r = ding.ring; if (w.n > 2 && fase !== "nat") r.x = r.x0 + Math.sin(t * .9) * Math.min(2.2, .5 + w.n * .17);
+        if (ding.meeuw) { const q = ding.meeuw; q.x += q.r * (1.6 + w.n * .15) * dt; if (q.x < 2.5) q.r = 1; if (q.x > D + 1) q.r = -1; q.t = Math.max(0, q.t - dt); }
+        if (ding.wal) ding.wal.op = Math.max(0, ding.wal.op - dt);
+        for (const q of ding.ballon) if (q.weg) q.weg += dt;
+        if (ding.vlot) for (const q of ding.vlot.st) if (q.los && q.y > -2) { q.vy -= ZW * dt; const o = q.y; q.x += q.vx * dt; q.y += q.vy * dt; q.h += q.d * dt; if (o > .2 && q.y <= .2) spetter(q.x, 8, .6); }
         if (fase === "lucht") {
-          vy += VAL * dt; y += vy * dt; x += b * .16 * dt; if (houd) hoek += 9.5 * dt; else { const rest = Math.round(hoek / (Math.PI * 2)) * Math.PI * 2 - hoek; if (Math.abs(rest) < .5) hoek += rest * Math.min(1, dt * 6); }
-          if (y > WY) {
-            const rond = hoek / (Math.PI * 2), fout = Math.abs(rond - Math.round(rond)) * 360, salto = Math.round(rond), gelukt = taak && salto === taak && fout < 70, punt = (fout < 28 ? 5 : fout < 70 ? 2 : 1) + (fout < 70 ? salto * 3 : salto) + (gelukt ? 6 : 0);
-            w.scoor(punt); zin = gelukt ? `Opdracht gelukt! +${punt}` : (salto ? `${salto} ${salto === 1 ? "salto" : "salto's"}. ` : "") + (fout < 28 ? "Perfect!" : fout < 70 ? "Goed!" : "Plons!") + ` +${punt}`; fase = "nat"; t = 0; houd = false; spat = 1;
-            for (let i = 0; i < (fout < 28 ? 10 : 26); i++) plons.push({ x, y: WY, vx: (Math.random() - .5) * b * .4, vy: -h * (.25 + Math.random() * (fout < 28 ? .25 : .55)), r: m * (.008 + Math.random() * .012) });
-            w.toon(fout < 28 ? [[523, 0, .1], [784, .1, .12], [1047, .2, .2]] : [[150, 0, .25]], fout < 28 ? "triangle" : "sine");
-          }
-        } else if (fase === "nat" && t > 1.15) opnieuw();
+          vy -= ZW * dt; x += vx * dt; y += vy * dt;
+          if (houd || hup) draai = 9.5; else { draai *= Math.exp(-dt * 9); const rest = Math.round(hoek / (Math.PI * 2)) * Math.PI * 2 - hoek; if (Math.abs(rest) < 1) hoek += rest * Math.min(1, dt * 7); } hoek += draai * dt;
+          for (const s of ding.ster) if (!s.weg && Math.hypot(s.x - x, s.y - y) < 1.35) { s.weg = 1; raak(1); w.toon([[880 + Math.random() * 200, 0, .07]]); }
+          for (const q of ding.ballon) if (!q.weg && Math.hypot(q.x - x, q.y - y) < 1.75) { q.weg = .01; vy = Math.max(vy, 0) * .4 + 7.5; raak(2, "Boing!", q.x, q.y); w.toon([[300, 0, .06], [620, .05, .14]]); }
+          if (ding.meeuw && !ding.meeuw.t && Math.hypot(ding.meeuw.x - x, ding.meeuw.y - y) < 1.5) { ding.meeuw.t = 1.4; draai = 16; vy = Math.max(vy, 5); raak(2, "Krrr!", x, y); w.toon([[900, 0, .08], [700, .08, .12]], "sawtooth"); }
+          if (ding.vlot) { const st = ding.vlot.st; let r2 = false; for (const q of st) if (!q.los && Math.hypot(q.x - x, q.y - y) < 1.75) { r2 = true; q.los = true; q.vx = vx * .8 + (Math.random() - .3) * 3; q.vy = 4 + Math.random() * 5; q.d = (Math.random() - .3) * 14; raak(q.m ? 5 : 2, q.m ? "Raak!" : "", q.x, q.y + 1); }
+            if (r2) { for (const q of st) if (!q.los) { q.los = true; q.vx = vx * .35 + (Math.random() - .5) * 4; q.vy = 2 + Math.random() * 4; q.d = (Math.random() - .5) * 12; raak(q.m ? 5 : 2, q.m ? "Raak!" : "", q.x, q.y + 1); } vx *= .7; vy = Math.max(vy, 4.5); w.toon([[180, 0, .1], [240, .06, .1], [130, .12, .2]], "square"); } }
+          if (ding.wal && !ding.wal.klaar && y < 2.2 && vy < 0 && Math.abs(ding.wal.x - x) < 2.1) { ding.wal.klaar = 1; ding.wal.op = 1.1; y = 2.2; vy = 12.5; vx = vx * .5 + (r.x - x) * .16; raak(4, "Walvis!", x, y + 2); spetter(x, 18, 1); w.toon([[110, 0, .15], [220, .1, .15], [520, .2, .25]]); }
+          if (y < .5) { const s = Math.abs(vx); if (s > 9 && Math.abs(vy) < s * .75) { y = .5; vy = -vy * .5; vx *= .72; raak(1, "Ketst!", x, 1.5); spetter(x, 10, .6); w.toon([[420, 0, .06], [560, .05, .08]]); } else neerkomen(); }
+        } else if (fase === "nat" && t > 1.5) nieuw();
+        const m = camMik(), lucht = fase === "lucht", z = lucht || fase === "nat" ? zoom0 * 1.06 : zoom0, wx = lucht || fase === "nat" ? Math.max(m[0] - .5, x - D * .12) : m[0], laag = h * .33 / z, wy = lucht ? Math.max(laag, y - h * .2 / z) : laag, k = Math.min(1, dt * (lucht ? 5 : 3.2));
+        cx += (wx - cx) * k; cy += (wy - cy) * k; cu += (z - cu) * k;
       },
       teken() {
-        g.fillStyle = verloop(g, h, "#8edcf2", "#f2fbff"); g.fillRect(0, 0, b, h); g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(b * .84, h * .2, m * .08, 0, 7); g.fill();
-        heuvels(g, b, h, 90, h * .66, h * .04, .006, "#b5dfa0"); g.fillStyle = "#e8d3a4"; g.fillRect(0, h * .74, b, h * .26);
-        g.fillStyle = verloop(g, h, "#6fd0f2", "#0b5c9a"); g.fillRect(PX * .8, WY - 4, b, h);
-        g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 5; g.beginPath(); for (let i = 0; i <= b; i += 12) { const yy = WY + Math.sin(i * .03 + t * 3) * (3 + spat * 9); i ? g.lineTo(PX * .8 + i, yy) : g.moveTo(PX * .8, yy); } g.stroke();
-        g.fillStyle = "#64577f"; g.fillRect(PX * .3, PY + R * .3, R * .45, h); g.fillStyle = "#e0383e"; const door = fase === "wacht" ? Math.sin(t * 6.4) * R * .08 : 0; g.beginPath(); g.moveTo(PX * .2, PY); g.lineTo(PX + R * .9, PY + door); g.lineTo(PX + R * .9, PY + R * .22 + door); g.lineTo(PX * .2, PY + R * .3); g.fill();
-        if (fase !== "nat") { g.save(); g.translate(x, y - R * .95); g.rotate(hoek); if (houd) g.scale(.88, .88); g.drawImage(w.held, -R * 1.1, -R * 1.1, R * 2.2, R * 2.2); g.restore(); }
-        g.fillStyle = "#e6f7ff"; for (const p of plons) { g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
-        if (fase === "wacht") { const B = Math.min(260, b * .5), bx = b / 2 - B / 2 + b * .1, by = h * .13 + 20, q = Math.sin(t * SN); g.fillStyle = "#2b1b4d"; g.fillRect(bx - 5, by - 5, B + 10, 34); g.fillStyle = "#d8423c"; g.fillRect(bx, by, B, 24); g.fillStyle = "#ffc928"; g.fillRect(bx + B * .22, by, B * .56, 24); g.fillStyle = "#3fbf66"; g.fillRect(bx + B * .38, by, B * .24, 24); g.fillStyle = "#fff"; g.fillRect(bx + B / 2 + q * B / 2 - 4, by - 9, 8, 42); }
-        if (fase === "nat") kreet(g, b, h * .42, zin); else if (taak) { const z = `Maak ${taak} ${taak === 1 ? "salto" : "salto's"}`; g.font = '800 26px ui-rounded,"Arial Rounded MT Bold",sans-serif'; g.textAlign = "center"; g.fillStyle = "#2b1b4d"; g.fillText(z, b * .6, h * .13 + 84); }
+        const u = cu, X = q => b / 2 + (q - cx) * u, Y = q => h / 2 - (q - cy) * u, W = Y(0), golf = q => Math.sin(q * 1.3 + t * 2.4) * .09;
+        g.fillStyle = verloop(g, h, "#5fc3f0", "#eafaff"); g.fillRect(0, 0, b, h); g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(b * .86 - cx * 4, h * .15 + cy * 3, Math.min(b, h) * .07, 0, 7); g.fill();
+        g.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 7; i++) { const a = X(cx * .55 + i * 5.2 - 8), c = Y(cy * .5 + 7 + i * 2.3 % 5), r = u * (.6 + i % 3 * .2); g.beginPath(); g.arc(a - r, c, r * .7, 0, 7); g.arc(a, c - r * .35, r, 0, 7); g.arc(a + r, c, r * .75, 0, 7); g.fill(); }
+        g.save(); g.translate(0, W - h * .8); heuvels(g, b, h * 2, cx * u * .3, h * .76, h * .035, .006, "#a9d98f"); g.restore();
+        // plank en toren
+        const bg = plank(), KX = X(-4.6), KY = Y(PH), TPX = X(.55), TPY = Y(PH + bg); g.fillStyle = "#e8d3a4"; g.fillRect(-9, W - u * .5, X(-2.6) + 9, h * 2); g.fillStyle = "#7d6f9c"; g.fillRect(X(-5.4), KY, u * .5, W - KY); g.fillRect(X(-3.9), KY, u * .5, W - KY); g.fillStyle = "#64577f"; for (let i = 1; i < 6; i++) g.fillRect(X(-5.2), KY + (W - KY) * i / 6, u * 1.6, u * .16);
+        g.lineCap = "round"; g.lineJoin = "round"; for (const [l, kl] of [[.5, "#2b1b4d"], [.34, "#e0383e"], [.1, "#ff9a8c"]]) { g.lineWidth = u * l; g.strokeStyle = kl; g.beginPath(); g.moveTo(KX - u * .6, KY); g.lineTo(X(-3.4), KY); g.quadraticCurveTo(X(-1.4), KY + (TPY - KY) * .12, TPX, TPY); g.stroke(); }
+        // vlot, walvis en band
+        const v = ding.vlot; if (v) { g.fillStyle = "#a8642c"; g.fillRect(X(v.x - 2.1), Y(.35), u * 4.2, u * .45); g.fillStyle = "#7a4a2a"; for (let i = 0; i < 5; i++) g.fillRect(X(v.x - 2.1 + i * 1.02), Y(.35), u * .08, u * .45);
+          for (const q of v.st) { if (q.y < -1.5) continue; g.save(); g.translate(X(q.x), Y(q.y)); g.rotate(q.h); if (q.m) g.drawImage(w.plaat(q.k), -u * .95, -u * .95, u * 1.9, u * 1.9); else { g.fillStyle = "#d98b3a"; g.fillRect(-u * .62, -u * .62, u * 1.24, u * 1.24); g.lineWidth = u * .08; g.strokeStyle = "#2b1b4d"; g.strokeRect(-u * .62, -u * .62, u * 1.24, u * 1.24); g.fillStyle = "#7d6f9c"; g.fillRect(-u * .62, -u * .4, u * 1.24, u * .16); g.fillRect(-u * .62, u * .24, u * 1.24, u * .16); } g.restore(); } }
+        const q = ding.wal; if (q) { const a = X(q.x), c = Y(.15 + Math.sin(t * 1.5) * .1) - (q.op > .8 ? u * .5 : 0); g.fillStyle = "#3d6fc4"; g.beginPath(); g.ellipse(a, c, u * 2, u * 1.35, 0, Math.PI, 0); g.fill(); g.beginPath(); g.moveTo(a + u * 1.7, c); g.quadraticCurveTo(a + u * 2.7, c - u * .2, a + u * 2.6, c - u * 1.5); g.lineTo(a + u * 3.1, c - u * .95); g.lineTo(a + u * 3.6, c - u * 1.3); g.quadraticCurveTo(a + u * 3.4, c, a + u * 2.2, c + u * .3); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(a - u * 1.1, c - u * .55, u * .24, 0, 7); g.fill(); g.fillStyle = "#2b1b4d"; g.beginPath(); g.arc(a - u * 1.14, c - u * .55, u * .12, 0, 7); g.fill(); g.lineWidth = u * .09; g.strokeStyle = "#2b1b4d"; g.beginPath(); g.arc(a - u * 1.3, c - u * .3, u * .4, .3, 1.7); g.stroke();
+          const sp = q.op > 0 ? 3.2 : .55 + Math.sin(t * 4) * .2; g.strokeStyle = "#c9ecff"; g.lineWidth = u * (q.op > 0 ? .5 : .2); g.beginPath(); g.moveTo(a, c - u * 1.3); g.lineTo(a, c - u * (1.3 + sp)); g.moveTo(a, c - u * (1.3 + sp)); g.quadraticCurveTo(a - u * .5, c - u * (1.8 + sp), a - u * .8, c - u * (.9 + sp)); g.moveTo(a, c - u * (1.3 + sp)); g.quadraticCurveTo(a + u * .5, c - u * (1.8 + sp), a + u * .8, c - u * (.9 + sp)); g.stroke(); }
+        const r = ding.ring, ry = Y(golf(r.x)), band = (a, z) => { for (let i = 0; i < 6; i++) { const s = a + (z - a) * i / 6; g.strokeStyle = i % 2 ? "#fff" : "#ff5a4f"; g.lineWidth = u * .42; g.lineCap = "butt"; g.beginPath(); g.ellipse(X(r.x), ry, u * r.r, u * r.r * .3, 0, s, s + (z - a) / 6 + .02); g.stroke(); } };
+        const buis = f => { g.strokeStyle = "#2b1b4d"; g.lineWidth = u * .54; g.beginPath(); g.ellipse(X(r.x), ry, u * r.r, u * r.r * .3, 0, f ? 0 : Math.PI, f ? Math.PI : Math.PI * 2); g.stroke(); band(f ? 0 : Math.PI, f ? Math.PI : Math.PI * 2); };
+        buis(0);
+        if (fase === "mik") { const op = Math.sin(t * 4) * .5; g.fillStyle = "#ffc928"; g.strokeStyle = "#2b1b4d"; g.lineWidth = 3; const a = X(r.x), c = ry - u * (1.6 + op * .4); g.beginPath(); g.moveTo(a, c); g.lineTo(a - u * .5, c - u * .7); g.lineTo(a - u * .2, c - u * .7); g.lineTo(a - u * .2, c - u * 1.4); g.lineTo(a + u * .2, c - u * 1.4); g.lineTo(a + u * .2, c - u * .7); g.lineTo(a + u * .5, c - u * .7); g.closePath(); g.fill(); g.stroke(); }
+        for (const s of ding.ster) if (!s.weg) tekenSter(g, X(s.x), Y(s.y), u * .5);
+        for (const q of ding.ballon) { if (q.weg > .25) continue; const a = X(q.x), c = Y(q.y + Math.sin(t * 1.6 + q.x) * .15), s = u * (1 + q.weg * 2.5); g.globalAlpha = 1 - q.weg * 3.5; g.strokeStyle = "#2b1b4d"; g.lineWidth = 2; g.beginPath(); g.moveTo(a, c + s); g.quadraticCurveTo(a + u * .3, c + s * 1.5, a, c + s * 2); g.stroke(); g.fillStyle = q.kl; g.beginPath(); g.ellipse(a, c, s, s * 1.12, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.ellipse(a - s * .35, c - s * .45, s * .16, s * .28, .5, 0, 7); g.fill(); g.globalAlpha = 1; }
+        if (ding.meeuw) { const q = ding.meeuw, a = X(q.x), c = Y(q.y) - (q.t ? u * Math.sin(q.t * 9) * .5 : 0), f = Math.sin(t * 9) * u * .7; g.strokeStyle = "#2b1b4d"; g.lineWidth = u * .34; g.lineCap = "round"; for (const [l, kl] of [[.36, "#2b1b4d"], [.22, "#fff"]]) { g.lineWidth = u * l; g.strokeStyle = kl; g.beginPath(); g.moveTo(a - u * 1.2, c - f); g.quadraticCurveTo(a - u * .5, c - u * .6, a, c); g.quadraticCurveTo(a + u * .5, c - u * .6, a + u * 1.2, c - f); g.stroke(); } g.fillStyle = "#fff"; g.beginPath(); g.ellipse(a, c, u * .6, u * .32, 0, 0, 7); g.fill(); g.fillStyle = "#ff8a3c"; g.beginPath(); g.moveTo(a + q.r * u * .5, c - u * .12); g.lineTo(a + q.r * u * .95, c + u * .04); g.lineTo(a + q.r * u * .5, c + u * .14); g.fill(); }
+        // het monster: op de plank, in de lucht of drijvend
+        const pop = (a, c, d, sx, sy) => { g.save(); g.translate(X(a), Y(c)); g.rotate(d); g.scale(sx, sy); g.drawImage(w.held, -u * 1.3, -u * 1.3, u * 2.6, u * 2.6); g.restore(); };
+        if (fase === "mik") {
+          const kr = Math.hypot(px, py), mx = TX + px * .9 - .1, my = PH + 1.15 + bg + (kr ? 0 : Math.abs(Math.sin(t * 3)) * .12);
+          if (kr > .18) { const [a, c] = lanceer(), n = Math.max(6, 15 - w.n); for (let i = 1; i <= n; i++) { const s = i * .1; g.globalAlpha = 1 - i / (n + 4); g.fillStyle = "#fff"; g.strokeStyle = "#2b1b4d"; g.lineWidth = 2; g.beginPath(); g.arc(X(TX + a * s), Y(PH + 1.1 + c * s - ZW * s * s / 2), Math.max(4, u * (.2 - i * .006)), 0, 7); g.fill(); g.stroke(); } g.globalAlpha = 1; }
+          pop(mx, my, px * .5, 1 + kr * .14, 1 - kr * .2);
+          if (!van && nr < 3) { const f = t * .7 % 1, a = X(TX - .2 - f * 1.5), c = Y(PH - .6 - f * 1.9); g.globalAlpha = f < .8 ? 1 : (1 - f) * 5; g.strokeStyle = "#2b1b4d"; g.fillStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(a, c, u * .55, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#ffc928"; g.beginPath(); g.arc(a, c, u * .3, 0, 7); g.fill(); g.globalAlpha = 1; kreet(g, b, h * .2, "Trek achteruit!"); }
+        } else if (fase === "lucht") { const r = Math.min(.22, Math.hypot(vx, vy) * .011); if (vy > 3) { g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = u * .1; g.lineCap = "round"; for (const q of [-.7, 0, .7]) { g.beginPath(); g.moveTo(X(x - vx * .09 + q * .5), Y(y - vy * .09 - q * .5)); g.lineTo(X(x - vx * .19 + q * .5), Y(y - vy * .19 - q * .5)); g.stroke(); } } pop(x, y, hoek, houd ? .86 : 1 - r * .4, houd ? .86 : 1 + r * .4); }
+        else if (t > .4) pop(x, -1.3 + Math.min(1, (t - .4) * 5) * 1.5 + golf(x), Math.sin(t * 5) * .1, 1, 1);
+        // water vooraan
+        const wv = g.createLinearGradient(0, W, 0, W + h * .3); wv.addColorStop(0, "rgba(66,180,232,.86)"); wv.addColorStop(1, "#0b5c9a"); g.fillStyle = wv; g.beginPath(); const L = Math.max(X(-2.6), -4); g.moveTo(L, h + 9); for (let i = L; i <= b + 14; i += 14) g.lineTo(i, Y(golf((i - b / 2) / u + cx))); g.lineTo(b + 14, h + 9); g.fill(); g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = Math.max(3, u * .1); g.beginPath(); for (let i = L; i <= b + 14; i += 14) { const yy = Y(golf((i - b / 2) / u + cx)); i === L ? g.moveTo(i, yy) : g.lineTo(i, yy); } g.stroke();
+        buis(1); g.fillStyle = "#e6f7ff"; for (const p of spat) { g.beginPath(); g.arc(X(p.x), Y(p.y), u * p.r, 0, 7); g.fill(); }
+        for (const p of roep) { g.globalAlpha = Math.min(1, (1 - p.t) * 3); g.font = `800 ${Math.round(u * .95)}px ui-rounded,"Arial Rounded MT Bold",sans-serif`; g.textAlign = "center"; g.lineWidth = 7; g.strokeStyle = "#2b1b4d"; g.fillStyle = "#fff"; g.strokeText(p.tx, X(p.x), Y(p.y + 1.2 + p.t * 1.4)); g.fillText(p.tx, X(p.x), Y(p.y + 1.2 + p.t * 1.4)); g.globalAlpha = 1; }
+        if (fase === "nat") kreet(g, b, h * .3, zin);
       }
     };
   },
@@ -353,7 +414,7 @@ function aanraak(c, f) { // f("neer" | "beweeg" | "op", x, y); iOS 12 kent allee
   if (window.PointerEvent) { c.addEventListener("pointerdown", e => { e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) { } doe("neer", e); }); c.addEventListener("pointermove", e => doe("beweeg", e)); c.addEventListener("pointerup", e => doe("op", e)); c.addEventListener("pointercancel", e => doe("op", e)); }
   else { const p = { passive: false }; for (const [t, n] of [["touchstart", "neer"], ["touchmove", "beweeg"], ["touchend", "op"], ["touchcancel", "op"]]) c.addEventListener(t, e => { e.preventDefault(); [].forEach.call(e.changedTouches, x => doe(n, x)); }, p); }
 }
-const tel = (n, e) => `${n} ${n === 1 ? { sterren: "ster", punten: "punt", ringen: "ring" }[e] || e : e}`;
+const tel = (n, e) => `${n} ${n === 1 ? { sterren: "ster", punten: "punt", ringen: "ring", munten: "munt" }[e] || e : e}`;
 // Tablets: alleen liggend. Een webapp mag het draaien niet blokkeren, dus staat het spel stil en vraagt een scherm om terug te draaien.
 // Op een telefoon mag staand ook, maar niet draaien midden in een spel: het speelveld zou dan uitrekken.
 const vinger = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);

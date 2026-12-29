@@ -181,12 +181,12 @@ const K = {
   7: [mix("Klok opfrissen", lees("", VIJF), zet("", VIJF), digitaal("", VIJF)), uur24("24 uur", VIJF), lees("Precies op de minuut", MIN), duur("Hoe lang duurt het?", [25, 35, 40, 50, 55]), omreken("Uren en minuten"), later("Straks", VIJF, [20, 25, 35, 40]), zet("Zet op de minuut", MIN), duur("Lange tijden", [65, 75, 80, 95, 105])],
   8: [mix("Klok opfrissen", lees("", MIN), zet("", MIN)), uur24("24 uur", VIJF), duur("Hoe lang duurt het?", [35, 55, 65, 85]), omreken("Uren en minuten"), later("Straks", VIJF, [25, 35, 45, 55]), uur24("24 uur, lastig", OMHALF), duur("Lange tijden", [95, 105, 125, 140, 155]), mix("Klok door elkaar", duur("", [75, 95, 115]), omreken(""), uur24("", VIJF))]
 };
-// Per wereld 6 levels: vier onderdelen, dan alles tot nu toe door elkaar, dan de baas.
+// Per wereld 6 levels: vier onderdelen, dan een schat (alles tot nu toe door elkaar), dan de baas.
 function vakLevels(bron) {
   const uit = [];
   for (let w = 0; w * 4 < bron.length; w++) {
     const vier = bron.slice(w * 4, w * 4 + 4);
-    uit.push(...vier.map(s => ({ l: s.l, src: [s], n: 10 })), { l: "Door elkaar", mix: 1, src: bron.slice(0, w * 4 + 4), n: 10 }, { l: "Baas", boss: 1, src: vier, n: 12 });
+    uit.push(...vier.map(s => ({ l: s.l, src: [s], n: 10 })), { l: "Schat", mix: 1, src: bron.slice(0, w * 4 + 4), n: 10 }, { l: "Baas", boss: 1, src: vier, n: 12 });
   }
   return uit;
 }
