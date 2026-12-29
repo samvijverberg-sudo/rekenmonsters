@@ -30,7 +30,7 @@ function toast(t) { const oud = document.querySelector(".toast"); if (oud) oud.r
 const spraak = window.speechSynthesis;
 const stem = () => { try { return spraak.getVoices().find(v => /^nl[-_]NL/i.test(v.lang)) || spraak.getVoices().find(v => /^nl/i.test(v.lang)); } catch { } };
 stem();
-function zegt(t, stilte) { try { spraak.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "nl-NL"; const v = stem(); if (v) u.voice = v; u.rate = .8; if (stilte) u.volume = 0; spraak.speak(u); } catch { } }
+function zegt(t, stilte) { try { spraak.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "nl-NL"; const v = stem(); if (v) u.voice = v; const zin = /\s/.test(t.trim()); u.rate = zin ? .95 : .8; u.pitch = zin ? 1.15 : 1; if (stilte) u.volume = 0; spraak.speak(u); } catch { } }
 function flitsen(w) { const e = document.getElementById("flits"); if (!e) return; clearTimeout(flitsen.t); e.textContent = w; e.classList.remove("weg"); flitsen.t = setTimeout(() => e.classList.add("weg"), 700 + w.length * 90); }
 
 /* voorleeshulp: in groep 3 leest de app opdrachten en knoppen vanzelf voor; verder alleen na een tik op de luidspreker */
