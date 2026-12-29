@@ -162,6 +162,6 @@ function kies(src, n, stats) {
   const kand = shuffle([...pool.values()]).map(x => { const st = stats[x.q.key]; return { ...x, w: Math.random() * (st ? st[2] <= 0 ? 5 : st[2] < 3 ? 1.6 : .8 : 1.3) }; }).sort((a, b) => b.w - a.w);
   for (const c of kand) if (uit.length < n && (telt.get(c.s) || 0) < max) { uit.push(c.q); telt.set(c.s, (telt.get(c.s) || 0) + 1); }
   while (uit.length < n) uit.push(pick(src).g()); // kleine sets (12 hele uren) herhalen
-  return shuffle(uit);
+  const t = uit.filter(q => q.lees).sort((a, b) => a.key < b.key ? -1 : 1); // vragen over dezelfde tekst bij elkaar
+  return [...shuffle(uit.filter(q => !q.lees)), ...t];
 }
-if (typeof module !== "undefined") module.exports = { R, K, levels, kies, zeg, dig24 };

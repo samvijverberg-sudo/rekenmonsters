@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Rekenmonsters</title>
-<meta name="claude:search" content="Rekenmonsters is een Nederlandstalig rekenspel voor basisschoolkinderen van groep 3 tot en met 8. Kinderen vangen getekende monsters door sommen te maken en klok te kijken, lopen over een kaart met vier werelden en verdienen speelminuten. Een ouder beheert spelers, niveaus en minuten achter een pincode.">
-<meta name="description" content="Vang monsters met rekenen en klokkijken en verdien speeltijd. Werkt offline, alles blijft op je eigen toestel.">
+<meta name="claude:search" content="Rekenmonsters is een Nederlandstalig leerspel voor basisschoolkinderen van groep 3 tot en met 8. Kinderen vangen getekende monsters met rekenen, klokkijken en lezen, lopen over een kaart met zes werelden en verdienen speelminuten. Een overzicht laat zien wat elk kind oefent.">
+<meta name="description" content="Vang monsters met rekenen, klokkijken en lezen en verdien speeltijd. Werkt offline, alles blijft op je eigen toestel.">
 <meta name="theme-color" content="#2b1b4d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,9 +45,9 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .top .t{min-height:44px;border-radius:14px;padding:4px 14px;background:#49357a;color:#fff;font-weight:700;font-size:16px}
 .top .m{background:var(--sun);color:var(--ink);font-weight:800}
 .world{position:relative;height:720px;overflow:hidden}
-.world:first-of-type{height:800px;padding-top:80px}
+.world:first-of-type{height:860px}
 .world h2{position:absolute;left:var(--sl);bottom:18px;color:#fff;font-size:30px;text-shadow:0 2px 0 rgba(43,27,77,.6)}
-.world:first-of-type .trail{top:80px;height:calc(100% - 80px)}
+.world:first-of-type .trail{top:140px;height:calc(100% - 140px)}
 .trail{position:absolute;top:0;left:50%;width:min(820px,100%);height:100%;transform:translateX(-50%)}
 .trail>svg{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%}
 .nd{position:absolute;width:116px;margin:-60px 0 0 -58px;background:none;padding:0;text-align:center;color:var(--ink)}
@@ -62,6 +62,10 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .nd .stars{margin:-14px auto 0;position:relative;background:none;padding:0}
 .stars svg{width:20px;height:20px}
 @keyframes pulse{to{transform:scale(1.09)}}
+.tabs{position:fixed;z-index:4;left:0;right:0;top:calc(var(--st) + 60px);display:flex;background:var(--ink);padding:0 var(--sr) 10px var(--sl)}
+.tabs button{flex:1;min-height:44px;background:#49357a;color:#fff;font-weight:800}
+.tabs button:first-child{border-radius:14px 0 0 14px}.tabs button:last-child{border-radius:0 14px 14px 0}.tabs .on{background:#fff;color:var(--ink)}
+.kz{display:flex;flex-wrap:wrap;justify-content:center}.kz button{min-width:62px;min-height:54px;margin:4px;border-radius:16px;background:var(--soft);font-weight:800;font-size:22px}.kz .on{background:var(--sun)}
 /* gevecht */
 .fight{height:100vh;height:100dvh;min-height:560px;display:grid;grid-template-rows:minmax(190px,36%) 1fr;background:#fff}
 .arena{position:relative;overflow:hidden}
@@ -97,6 +101,12 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .res .stars{height:52px}.res .stars svg{width:52px;height:52px}
 .plus{font-size:28px;font-weight:800;background:var(--sun);border-radius:16px;padding:4px 18px}
 .cf{position:fixed;z-index:9;top:-20px;width:12px;height:18px;pointer-events:none}
+.plaat{font-size:92px;line-height:1.1}.word{font-size:46px;font-size:max(38px,min(7vw,60px));font-weight:800;line-height:1.1;letter-spacing:.02em;text-align:center}
+.word.weg{color:transparent;background:var(--soft);border-radius:18px;padding:0 24px}.word{padding:0 24px}
+.zin{font-size:27px;font-weight:700;line-height:1.35;text-align:center;max-width:22em}
+.lees{width:min(640px,100%);background:#fdf7e6;border-radius:20px;padding:16px 20px;font-size:20px;line-height:1.55;font-weight:500}
+.lees~.opts{grid-template-columns:1fr}.lees~.opts button{min-height:50px;font-size:18px}.opts.bld button{font-size:54px;min-height:96px}em{font-style:italic}
+.log{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #e6dff2;font-size:16px}.log span:first-child{margin-right:12px}.log small{display:block;color:var(--mut);font-size:14px;font-weight:500}
 /* pagina's */
 .pg{min-height:100vh;min-height:100dvh;background:#f6f2fd;padding:calc(var(--st) + 78px) var(--sr) calc(var(--sb) + 40px) var(--sl)}
 .pg>*{max-width:900px;margin-left:auto;margin-right:auto}
@@ -117,7 +127,7 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 .txtp{font-weight:500;line-height:1.5;color:#43345f}ol.txtp{padding-left:1.3em}.txtp li{margin-bottom:8px}
 .dots{display:flex;gap:14px;height:22px}.dots i{width:20px;height:20px;border-radius:50%;background:#d9cfec}.dots i.on{background:var(--ink)}
 .toast{position:fixed;z-index:20;left:50%;bottom:calc(var(--sb) + 24px);transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:16px;padding:12px 20px;width:max-content;max-width:90vw;text-align:center}
-@media(max-width:520px){.world{height:860px}.world:first-of-type{height:940px}.top .nm span{display:none}.nd{width:100px;margin-left:-50px}.nd i{width:76px;height:76px}.bar{grid-template-columns:minmax(0,9em) 1fr 3.6em}.who button{width:145px}}
+@media(max-width:520px){.world{height:860px}.world:first-of-type{height:1000px}.top .nm span{display:none}.nd{width:100px;margin-left:-50px}.nd i{width:76px;height:76px}.bar{grid-template-columns:minmax(0,9em) 1fr 3.6em}.who button{width:145px}}
 /* oude iPads (iOS 12 en 13): geen gap in flexbox */
 .oud .who>*{margin:9px}.oud .top>*+*,.oud .nm>*+*{margin-left:8px}.oud .hp b+b{margin-left:3px}.oud .q>*+*{margin-top:14px}.oud .row>*,.oud .tick>*{margin:5px}.oud .dots i{margin:0 7px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -126,6 +136,7 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 <body>
 <main id="app"><p style="color:#fff;padding:60px 24px;text-align:center">Rekenmonsters wordt geladen…</p></main>
 <script src="vragen.js"></script>
+<script src="lezen.js"></script>
 <script src="monsters.js"></script>
 <script src="spel.js"></script>
 <script>
