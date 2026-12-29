@@ -34,3 +34,7 @@ Keuzes en waar ze op steunen. Het zijn aanwijzingen uit onderzoek, geen bewijs d
 - **Getallenlijn (Parachute).** Goed schatten op de lijn hangt samen met rekenprestaties: [Schneider e.a. (2018)](https://www.uni-trier.de/fileadmin/fb1/prof/PSY/PAE/Team/Schneider/SchneiderEtAl2018.pdf). Dat is samenhang, geen bewezen oorzaak.
 - **Woorden bouwen uit klanken (Woordtrein).** Klanken aan letters koppelen en woorden schrijven en lezen: [WWC-praktijkgids lezen](https://ies.ed.gov/ncee/wwc/PracticeGuide/21).
 - **De opgave zit in het spel zelf.** In [Habgood en Ainsworth (2011)](https://nottingham-repository.worktribe.com/output/23577510) leerden kinderen meer van zo'n rekenspel en speelden ze het vrijwillig langer (kleine studies).
+
+## De stem
+
+Voorlezen gaat met vooraf gemaakte geluidsbestanden in `stem/` (computerstem, gemaakt met [Supertonic 3](https://huggingface.co/Supertone/supertonic-3), stem F2). `stemspeler.js` zoekt de hele zin op in `stemlijst.js`; bestaat die niet, dan lijmt hij stukken tekst en getallen aan elkaar. Leeswoorden zonder goed geluid flitsen in beeld. Elk bestand is nagekeken met spraakherkenning.

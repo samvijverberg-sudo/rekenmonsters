@@ -26,17 +26,16 @@ const show = (h, grond) => { app.innerHTML = h; document.body.style.background =
 const GROND = ["#478f3c", "#dcb562", "#5a1d33", "#8469ba", "#c98537", "#c4d9ec"], LILA = "#f6f2fd", terug = (a, t = "Terug") => `<button class="b w s terug" data-a="${a}">${ic("terug")}${t}</button>`;
 function toast(t) { const oud = document.querySelector(".toast"); if (oud) oud.remove(); const e = document.createElement("div"); e.className = "toast"; e.setAttribute("role", "status"); e.textContent = t; if (hulp() && !F) zegt(t); document.body.append(e); setTimeout(() => e.remove(), 2600); }
 
-/* voorlezen met de Nederlandse stem van het toestel; zonder stem flitst het woord in beeld */
-const spraak = window.speechSynthesis;
-const stem = () => { try { return spraak.getVoices().find(v => /^nl[-_]NL/i.test(v.lang)) || spraak.getVoices().find(v => /^nl/i.test(v.lang)); } catch { } };
-stem();
-function zegt(t, stilte) { try { spraak.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = "nl-NL"; const v = stem(); if (v) u.voice = v; const zin = /\s/.test(t.trim()); u.rate = zin ? .95 : .8; u.pitch = zin ? 1.15 : 1; if (stilte) u.volume = 0; spraak.speak(u); } catch { } }
+/* voorlezen met eigen geluidsbestanden (stemspeler.js); een leeswoord zonder geluid flitst in beeld */
+const stem = w => w ? !!stemWoord(w) : STEMSET.size > 0;
+function zegt(t, stilte) { stemStop(); if (!stilte) stemSpeel(stemRij(t)); }
+function zegWoord(w) { stemStop(); stemSpeel([stemWoord(w)]); }
 function flitsen(w) { const e = document.getElementById("flits"); if (!e) return; clearTimeout(flitsen.t); e.textContent = w; e.classList.remove("weg"); flitsen.t = setTimeout(() => e.classList.add("weg"), 700 + w.length * 90); }
 
 /* voorleeshulp: in groep 3 leest de app opdrachten en knoppen vanzelf voor; verder alleen na een tik op de luidspreker */
-const uitspraak = t => String(t).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/×/g, " keer ").replace(/−/g, " min ").replace(/\+/g, " plus ").replace(/=/g, " is ").replace(/(\d) : (\d)/g, "$1 gedeeld door $2").replace(/%/g, " procent").replace(/\s+/g, " ").trim();
+const uitspraak = t => String(t).replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/×/g, " keer ").replace(/−/g, " min ").replace(/\+/g, " plus ").replace(/=/g, " is ").replace(/(\d+)\/(\d+)/g, (_, t, n) => `${t} ${{ 2: "tweede", 3: "derde", 4: "vierde", 5: "vijfde", 6: "zesde", 8: "achtste", 10: "tiende" }[n] || "gedeeld door " + n}`).replace(/\bkm\b/g, "kilometer").replace(/\bcm\b/g, "centimeter").replace(/\bdm\b/g, "decimeter").replace(/(\d|\bis|hoeveel) m\b/g, "$1 meter").replace(/kolom (ma|di|wo|do|vr)\b/g, (_, d) => "kolom " + { ma: "maandag", di: "dinsdag", wo: "woensdag", do: "donderdag", vr: "vrijdag" }[d]).replace(/(\d):(\d\d)/g, (_, u, m) => m === "00" ? u + " uur" : `${u} uur ${+m}`).replace(/(\d) : (\d)/g, "$1 gedeeld door $2").replace(/%/g, " procent").replace(/\s+/g, " ").trim();
 const hulp = () => !db.stil && kid && stem() && Math.min(kid.r, kid.k, kid.l) === 3;
-const leesVoor = t => { if (stem()) zegt(uitspraak(t)); else toast("Dit toestel heeft geen Nederlandse stem"); };
+const leesVoor = t => { if (stem()) zegt(uitspraak(t)); };
 function opdracht(q) { // de vraag zelf; bij lezen nooit het woord dat het kind moet lezen
   if (/^Lezen/.test(q.cat)) return q.text || "";
   return [q.vh && q.vh.t, q.text, q.type === "num" ? q.post ? `${q.pre} hoeveel ${q.post}.` : (q.sum || "").replace(/,\s*$/, ", en dan?") : ""].filter(Boolean).join(" ");
@@ -135,14 +134,14 @@ function vraag() {
     const vak = `<span class="in" id="inp" aria-live="polite">&nbsp;</span>`;
     el.innerHTML = `${bal}${txt}${q.html || ""}<div class="sum">${q.post ? `${q.pre} ${vak} ${q.post}` : `${q.sum || ""} ${vak}`}${q.text ? "" : spk}</div><div class="pad" id="ant">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="cijfer" data-v="${n}">${n}</button>`).join("")}${q.dec ? `<button data-a="cijfer" data-v=",">,</button>` : "<span></span>"}<button data-a="cijfer" data-v="0">0</button><button data-a="cijfer" data-v="w" aria-label="Wis">⌫</button><button class="ok" data-a="ok">${ic("gooi")}Gooi!</button></div>`;
   } else if (q.type === "pick") {
-    el.innerHTML = `${q.lees ? "" : q.hoor && !stem() ? `<div class="txt">Kijk goed! Welk woord zag je?</div>` : txt}${q.html || ""}${q.clock != null ? klok(q.clock) : ""}${q.digi ? `<div class="digi">${q.digi}</div>` : ""}${q.lees ? `<div class="lees">${q.lees}</div>${txt}` : ""}${q.plaat ? `<div class="plaat">${q.plaat}</div>` : ""}${q.groot ? `<div class="word">${q.groot}</div>` : ""}${q.zin ? `<div class="zin">${q.zin}</div>` : ""}${q.hoor && stem() ? `<button class="b" data-a="nogeens">${ic("luister")}Luister nog eens</button>` : q.flits || q.hoor ? `<div class="word" id="flits"></div><button class="b w s" data-a="nogeens">${ic("oog")}Nog een keer kijken</button>` : ""}<div class="opts ${q.beeld ? "bld" : ""}" id="ant">${q.opts.map(o => `<button data-a="kies" data-v="${esc(o)}">${o}</button>`).join("")}</div>`;
-    if (q.hoor && stem()) zegt(q.hoor); else if (q.flits || q.hoor) flitsen(q.flits || q.hoor);
+    el.innerHTML = `${q.lees ? "" : q.hoor && !stem(q.hoor) ? `<div class="txt">Kijk goed! Welk woord zag je?</div>` : txt}${q.html || ""}${q.clock != null ? klok(q.clock) : ""}${q.digi ? `<div class="digi">${q.digi}</div>` : ""}${q.lees ? `<div class="lees">${q.lees}</div>${txt}` : ""}${q.plaat ? `<div class="plaat">${q.plaat}</div>` : ""}${q.groot ? `<div class="word">${q.groot}</div>` : ""}${q.zin ? `<div class="zin">${q.zin}</div>` : ""}${q.hoor && stem(q.hoor) ? `<button class="b" data-a="nogeens">${ic("luister")}Luister nog eens</button>` : q.flits || q.hoor ? `<div class="word" id="flits"></div><button class="b w s" data-a="nogeens">${ic("oog")}Nog een keer kijken</button>` : ""}<div class="opts ${q.beeld ? "bld" : ""}" id="ant">${q.opts.map(o => `<button data-a="kies" data-v="${esc(o)}">${o}</button>`).join("")}</div>`;
+    if (q.hoor && stem(q.hoor)) zegWoord(q.hoor); else if (q.flits || q.hoor) flitsen(q.flits || q.hoor);
   } else {
     F.t = q.start;
     el.innerHTML = `${bal}${txt}${klok(F.t)}<div class="row" id="ant"><button class="b w s" data-a="draai" data-v="60">+ 1 uur</button><button class="b w s" data-a="draai" data-v="${q.step}">+ ${q.step} min</button><button class="b" data-a="ok">${ic("gooi")}Gooi!</button></div>`;
     sleep(el.querySelector(".clk"), q.step);
   }
-  if (hulp() && !(q.hoor && stem()) && (vh || q.text) && (vh ? vh.t : q.text) !== F.gelezen && (!vh || (F.verteld = (F.verteld || 0) + 1) < 4 || q.text)) zegt((F.gelezen ? "" : (F.l || "Arena") + ". ") + uitspraak(opdracht(q)));
+  if (hulp() && !(q.hoor && stem(q.hoor)) && (vh || q.text) && (vh ? vh.t : q.text) !== F.gelezen && (!vh || (F.verteld = (F.verteld || 0) + 1) < 4 || q.text)) zegt((F.gelezen ? "" : (F.l || "Arena").replace(/[.?!]$/, "") + ". ") + uitspraak(opdracht(q)));
   F.gelezen = vh ? vh.t : q.text || F.gelezen || " ";
 }
 function wijzers(svg, t) { svg.querySelector(".hu").setAttribute("transform", `rotate(${t / 2} 100 100)`); svg.querySelector(".hm").setAttribute("transform", `rotate(${t % 60 * 6} 100 100)`); }
@@ -263,7 +262,7 @@ function speluitleg(id) {
 }
 let dicht = 0; // even geen knoppen, zodat doortikken na een spel niets raakt
 function speel(id) {
-  try { spraak.cancel(); } catch (e) { }
+  stemStop();
   if (kid.sec < 3) return speluitleg(id);
   const x = HAL.find(y => y.id === id), k = kid;
   show(`<div class="veld"><canvas></canvas><div class="stand"></div><button class="b w s" data-a="stopspel">${ic("terug")}<span>Terug</span></button></div>`);
@@ -305,17 +304,17 @@ function lesStart(v) {
   lesVraag();
 }
 function lesVraag() {
-  const q = LES.q = LES.rij[0], el = document.getElementById("vraag"), t = opdracht(q), spk = (q.hoor ? stem() : stem() && t) ? `<button class="spk" data-a="leesles" aria-label="Lees voor">${ic("luister")}</button>` : "", vak = `<span class="in">?</span>`, luister = q.hoor && stem(), flits = !luister && (q.hoor || q.flits);
+  const q = LES.q = LES.rij[0], el = document.getElementById("vraag"), t = opdracht(q), spk = (q.hoor ? stem(q.hoor) : stem() && t) ? `<button class="spk" data-a="leesles" aria-label="Lees voor">${ic("luister")}</button>` : "", vak = `<span class="in">?</span>`, luister = q.hoor && stem(q.hoor), flits = !luister && (q.hoor || q.flits);
   app.querySelector(".stand").textContent = `${LES.nr} van ${LESN}`;
-  el.innerHTML = `${q.text && !(q.hoor && !stem()) ? `<div class="txt">${q.text}</div>` : flits ? `<div class="txt">Kijk goed! Welk woord zag je?</div>` : ""}${q.clock != null ? klok(q.clock) : ""}${q.digi ? `<div class="digi">${q.digi}</div>` : ""}${q.plaat ? `<div class="plaat">${q.plaat}</div>` : ""}${q.groot ? `<div class="word">${q.groot}</div>` : ""}${q.zin ? `<div class="zin">${q.zin}</div>` : ""}${q.type === "num" && (q.sum || q.post) ? `<div class="sum">${q.post ? `${q.pre} ${vak} ${q.post}` : `${q.sum} ${vak}`}</div>` : ""}${flits ? `<div class="word" id="flits"></div><button class="b w s" data-a="lesflits">${ic("oog")}Nog eens</button>` : ""}${spk}`;
-  if (luister) zegt(q.hoor); else if (flits) flitsen(flits); else if (hulp() && t) zegt(uitspraak(t));
+  el.innerHTML = `${q.text && !(q.hoor && !stem(q.hoor)) ? `<div class="txt">${q.text}</div>` : flits ? `<div class="txt">Kijk goed! Welk woord zag je?</div>` : ""}${q.clock != null ? klok(q.clock) : ""}${q.digi ? `<div class="digi">${q.digi}</div>` : ""}${q.plaat ? `<div class="plaat">${q.plaat}</div>` : ""}${q.groot ? `<div class="word">${q.groot}</div>` : ""}${q.zin ? `<div class="zin">${q.zin}</div>` : ""}${q.type === "num" && (q.sum || q.post) ? `<div class="sum">${q.post ? `${q.pre} ${vak} ${q.post}` : `${q.sum} ${vak}`}</div>` : ""}${flits ? `<div class="word" id="flits"></div><button class="b w s" data-a="lesflits">${ic("oog")}Nog eens</button>` : ""}${spk}`;
+  if (luister) zegWoord(q.hoor); else if (flits) flitsen(flits); else if (hulp() && t) zegt(uitspraak(t));
   const opts = keuzes(q, LESSPEL[LES.id].n); LES.spel.vraag(q.lijn ? [nl(q.ans)] : opts, q.type === "num" ? nl(q.ans) : q.ans, LES.nr, q);
 }
 // woordtrein: tik de klanken in volgorde; elke klank wordt een wagon
 function bouwVraag() {
-  const q = LES.q = LES.rij[0], veld = app.querySelector(".veld"), luister = stem(); LES.plek = 0; LES.mis = 0; LES.mispl = 0;
+  const q = LES.q = LES.rij[0], veld = app.querySelector(".veld"), luister = stem(LES.q.ans); LES.plek = 0; LES.mis = 0; LES.mispl = 0;
   veld.innerHTML = `${decor(0)}<div class="stand">${LES.nr} van ${LESN}</div><button class="b w s" data-a="stoples">${ic("terug")}<span>Terug</span></button><div class="bw"><div class="bwv">${q.plaat ? `<div class="plaat">${q.plaat}</div>` : ""}${luister ? `<button class="b" data-a="bouwhoor">${ic("luister")}Luister</button>` : q.plaat ? "" : `<div class="word" id="flits"></div><button class="b w s" data-a="bouwhoor">${ic("oog")}Nog eens</button>`}</div><div class="trein"><svg class="loc" viewBox="0 0 100 90" aria-hidden="true"><path d="M10 34h52v34H10z" fill="#e0383e" stroke="#2b1b4d" stroke-width="4"/><path d="M58 10h32v58H58z" fill="#1f6fd0" stroke="#2b1b4d" stroke-width="4"/><path d="M66 19h16v18H66z" fill="#e6f7ff" stroke="#2b1b4d" stroke-width="3"/><path d="M18 14h16l-4 20h-8z" fill="#ffc928" stroke="#2b1b4d" stroke-width="4" stroke-linejoin="round"/><circle cx="26" cy="72" r="12" fill="#2b1b4d"/><circle cx="26" cy="72" r="5" fill="#ffc928"/><circle cx="72" cy="72" r="12" fill="#2b1b4d"/><circle cx="72" cy="72" r="5" fill="#ffc928"/></svg>${q.kl.map(() => `<span class="wagon"></span>`).join("")}</div><div class="tegels">${q.tegels.map(t => `<button data-a="tegel" data-v="${t}">${t}</button>`).join("")}</div></div>`;
-  if (luister) zegt(q.ans); else if (!q.plaat) flitsen(q.ans);
+  if (luister) zegWoord(q.ans); else if (!q.plaat) flitsen(q.ans);
 }
 function tegel(t, b) {
   const q = LES.q, mij = LES; if (LES.plek >= q.kl.length) return;
@@ -323,7 +322,7 @@ function tegel(t, b) {
   const w = app.querySelectorAll(".wagon")[LES.plek]; w.textContent = t; w.classList.add("vol"); b.disabled = true; b.classList.remove("tip"); LES.plek++; LES.mispl = 0; toon([[440 + LES.plek * 50, 0, .1]]); beweeg(w, [{ transform: "translateY(60px) scale(.6)" }, { transform: "none" }], { duration: 200, easing: "ease-out" });
   if (LES.plek < q.kl.length) return;
   const goed = LES.mis === 0; if (!q.weer) { telMee(q, goed); if (goed) LES.goed++; } LES.rij.shift(); if (goed || q.weer) LES.nr++; else { q.weer = true; LES.rij.push(q); }
-  setTimeout(() => { if (LES !== mij) return; if (stem()) zegt(q.ans); toon([[523, 0, .1], [784, .1, .2]]); beweeg(app.querySelector(".trein"), [{ transform: "none" }, { transform: "translateX(12px)", offset: .45 }, { transform: "translateX(-120vw)" }], { duration: 1500, easing: "ease-in", fill: "forwards" }); }, 250);
+  setTimeout(() => { if (LES !== mij) return; if (stem(q.ans)) zegWoord(q.ans); toon([[523, 0, .1], [784, .1, .2]]); beweeg(app.querySelector(".trein"), [{ transform: "none" }, { transform: "translateX(12px)", offset: .45 }, { transform: "translateX(-120vw)" }], { duration: 1500, easing: "ease-in", fill: "forwards" }); }, 250);
   setTimeout(() => { if (LES === mij) LES.rij.length ? bouwVraag() : lesEinde(); }, 1800);
 }
 function lesEinde() {
@@ -372,14 +371,14 @@ const doe = {
   },
   ontkoppel: (_, b) => { if (!b.dataset.z) { b.dataset.z = 1; b.textContent = "Echt ontkoppelen?"; return; } Promise.all(db.kids.map(k => api("DELETE", "/stand?id=" + k.id))).catch(() => { }); delete db.kop; save(); overzicht(); },
   hal, leerhal, uitleg: speluitleg, "start-spel": speel,
-  les: id => lesUitleg(id), dag: dagSpel, tegel, bouwhoor: () => { const w = LES.q.ans; if (stem()) zegt(w); else flitsen(w); }, "start-les": lesStart, lesw: () => leesVoor(LES.q.why), lesverder: () => { app.querySelector(".lesw").remove(); lesVraag(); },
-  leesles: () => { const q = LES.q; if (q.hoor) zegt(q.hoor); else leesVoor(opdracht(q)); }, lesflits: () => flitsen(LES.q.hoor || LES.q.flits),
+  les: id => lesUitleg(id), dag: dagSpel, tegel, bouwhoor: () => { const w = LES.q.ans; if (stem(w)) zegWoord(w); else flitsen(w); }, "start-les": lesStart, lesw: () => leesVoor(LES.q.why), lesverder: () => { app.querySelector(".lesw").remove(); lesVraag(); },
+  leesles: () => { const q = LES.q; if (q.hoor) zegWoord(q.hoor); else leesVoor(opdracht(q)); }, lesflits: () => flitsen(LES.q.hoor || LES.q.flits),
   stoples: (_, b) => { const t = b.lastChild; if (b.dataset.z || !LES.nr && LES.rij.length === LESN) { LES.spel.stop(); const { id, pad } = LES; LES = null; return lesUitleg(id, pad === "dag"); } b.dataset.z = 1; t.textContent = "Echt stoppen?"; setTimeout(() => { if (document.contains(b)) { delete b.dataset.z; t.textContent = "Terug"; } }, 2500); },
   stopspel: () => speel.stop(),
   start, kaart: kaartScherm, dex, kluis, nieuw: () => nieuw(), overzicht,
   pad: v => { kid.pad = v; save(); kaartScherm(); },
-  lees: () => { const q = F.q; leesVoor(opdracht(q) + (q.type === "pick" && !/^Lezen/.test(q.cat) ? ". " + q.opts.join(", ") : "")); }, uitlees: () => leesVoor(F.q.why), leesdit: (_, b) => leesVoor(b.parentNode.querySelector("p").textContent),
-  nogeens: () => { if (F.wacht) return; if (F.q.hoor && stem()) zegt(F.q.hoor); else flitsen(F.q.hoor || F.q.flits); },
+  lees: () => { const q = F.q; leesVoor(opdracht(q) + (q.type === "pick" && !/^Lezen/.test(q.cat) ? ". " + q.opts.join(". ") : "")); }, uitlees: () => leesVoor(F.q.why), leesdit: (_, b) => leesVoor(b.parentNode.querySelector("p").textContent),
+  nogeens: () => { if (F.wacht) return; if (F.q.hoor && stem(F.q.hoor)) zegWoord(F.q.hoor); else flitsen(F.q.hoor || F.q.flits); },
   groep: (v, b) => { form.groep = +v; app.querySelectorAll(".kz button").forEach(x => x.classList.toggle("on", x === b)); },
   maak: () => { const name = document.getElementById("f-name").value.trim(), g = form.groep; if (!name) return toast("Vul je naam in"); if (!g) return toast("Kies je groep"); if (form.k) { const k = form.k; k.name = name; k.r = k.k = k.l = g; save(); kid = k; return kaartScherm(); } db.kids.push({ id: Date.now().toString(36), name, r: g, k: g, l: g, per: 0, max: 45, pad: "r", mon: null, caught: {}, maps: {}, stats: {}, cats: {}, days: {}, bon: [], log: [], min: 0, pt: 50, tot: 0, hi: {}, sec: 0, win: WINST }); save(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); kid = db.kids[db.kids.length - 1]; maker.av = null; kaartScherm(); },
   speel: i => { kid = db.kids[i]; maker.av = null; kaartScherm(); },
@@ -411,6 +410,7 @@ const doe = {
 };
 const draai = () => { const d = document.getElementById("draai"), v = verkeerd(); if (d.hidden !== v) return; d.hidden = !v; d.querySelector("b").textContent = `Draai je ${Math.min(innerWidth, innerHeight) < 600 ? "telefoon" : "iPad"}!`; if (!v && app.querySelector(".veld,.full")) scrollTo(0, 0); };
 ["resize", "orientationchange"].forEach(n => addEventListener(n, () => { draai(); setTimeout(draai, 150); setTimeout(draai, 600); })); draai(); // oude iPads melden de nieuwe maat soms pas later
+document.addEventListener("click", stemVrij, true); setTimeout(stemBewaar, 5000);
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (!b || b.disabled || Date.now() < dicht) return;
   if (hulp() && b.closest(".tabs,.top,.kz")) zegt(b.textContent.trim());
   doe[b.dataset.a](b.dataset.v, b);
