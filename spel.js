@@ -106,7 +106,7 @@ function vooraf(i) { // één keer per level, tot je het gehaald hebt
   if (kaart(kid)[i] === 3) return kenIk(i);
   const l = lijst(kid)[i], sleutel = kid.pad + kid[kid.pad] + "-" + i, gezien = zorg(kid, "gezien", {});
   if (gezien[sleutel] || kaart(kid)[i]) return begin(i);
-  film = { i, sleutel, w: wereld(i), nr: 0, foe: mon(i), rij: scenes(i, l, wereld(i), !gezien.start) }; film.rij.forEach(x => { if (x.wie === "foe") x.t = `Hoi, ik ben ${MON[film.foe][0]}! ${x.t.replace(/^Ha! /, "")}`; }); scene();
+  film = { i, sleutel, w: wereld(i), nr: 0, foe: mon(i), rij: scenes(i, l, wereld(i), !gezien.start) }; film.rij.forEach(x => { if (x.wie === "foe") x.t = `Hoi! Ik ben een monster en ik heet ${MON[film.foe][0]}. ${x.t.replace(/^Ha! /, "")}`; }); scene();
 }
 function scene() {
   const s = film.rij[film.nr], laatst = film.nr === film.rij.length - 1;
@@ -140,7 +140,7 @@ function begin(i, hard) {
   } else { const l = lv[i]; F = { i, src: l.src, n: l.n, foe: mon(i), boss: l.boss, l: l.boss ? `Baas ${MON[mon(i)][0]}` : l.l }; if (hard) { F.src = lastiger(i); F.l += " (extra lastig)"; F.hard = 1; } }
   F.rij = kies(F.src, F.n, kid.stats); F.hp = F.n; F.goed = 0; F.reeks = 0;
   const w = F.w = i === "arena" ? ri(0, 5) : wereld(i);
-  show(`<div class="fight"><div class="arena">${decor(w)}<button class="x" data-a="stop">${ic("terug")}<span>Terug</span></button><div class="hp"><span>Vang ${MON[F.foe][0]}!</span><small id="nogte">Nog ${F.n} goed</small><div>${"<b class='on'></b>".repeat(F.n)}</div></div><div class="foe">${monster(F.foe, i === "arena")}</div><div class="me">${ik(kid)}</div><div class="orb">${DING[w][2]}</div></div><div class="q" id="q"></div></div>`);
+  show(`<div class="fight"><div class="arena">${decor(w)}<button class="x" data-a="stop">${ic("terug")}<span>Terug</span></button><div class="hp"><span>Vang monster ${MON[F.foe][0]}!</span><small id="nogte">Nog ${F.n} goed</small><div>${"<b class='on'></b>".repeat(F.n)}</div></div><div class="foe">${monster(F.foe, i === "arena")}</div><div class="me">${ik(kid)}</div><div class="orb">${DING[w][2]}</div></div><div class="q" id="q"></div></div>`);
   vraag();
 }
 function vraag() {
@@ -230,7 +230,7 @@ function einde() {
   if (!st) {
     const pak = verdien(f.goed * 5); save();
     toon([[330, 0, .2], [294, .2, .3]], "sine");
-    return show(`<div class="full res">${decor(f.w)}${terug("kaart")}<div class="mid"><div class="big dark">${monster(f.foe)}</div><div class="panel"><h1>${naam} ontsnapte!</h1><p>Je had er ${f.goed} van de ${f.n} meteen goed. Bij ${nodig} vang je hem. Je weet nu al hoe de lastige moeten!</p><div class="plus pt">+ ${f.goed * 5} punten</div>${pak ? `<p>${pak}</p>` : ""}<div class="row"><button class="b" data-a="level" data-v="${f.i}">Nog een keer</button><button class="b w" data-a="kaart">Naar de kaart</button></div></div></div></div>`, GROND[f.w]);
+    return show(`<div class="full res">${decor(f.w)}${terug("kaart")}<div class="mid"><div class="big dark">${monster(f.foe)}</div><div class="panel"><h1>Monster ${naam} ontsnapte!</h1><p>Je had er ${f.goed} van de ${f.n} meteen goed. Bij ${nodig} vang je hem. Je weet nu al hoe de lastige moeten!</p><div class="plus pt">+ ${f.goed * 5} punten</div>${pak ? `<p>${pak}</p>` : ""}<div class="row"><button class="b" data-a="level" data-v="${f.i}">Nog een keer</button><button class="b w" data-a="kaart">Naar de kaart</button></div></div></div></div>`, GROND[f.w]);
   }
   const m = kaart(kid), eerste = f.i === "arena" || !m[f.i], d = vandaag(kid);
   const punten = (f.goed * 10 + st * 10) * (f.hard ? 2 : 1); kid.sec += kid.win;
@@ -243,7 +243,7 @@ function einde() {
   const plusM = eerste ? Math.max(0, Math.min(kid.per * (f.boss ? 2 : 1), kid.max - d.min)) : 0;
   kid.min += plusM; d.min += plusM; save();
   toon([[523, 0, .15], [659, .13, .15], [784, .26, .15], [1047, .39, .45]]); confetti();
-  show(`<div class="full res">${decor(f.w)}${terug("kaart")}<div class="mid"><div class="big">${monster(f.foe, kid.caught[f.foe] > 1)}</div><div class="panel"><h1>${eerste && f.i !== "arena" ? `${naam} gevangen!` : "Gewonnen!"}</h1>${sterren(st)}<div class="plus pt">+ ${punten} punten</div>${eerste && f.i !== "arena" ? `<p class="slot">${slot(naam, f, f.w)}</p>` : ""}${extra ? `<p>${extra}</p>` : ""}<div class="plus">+ ${kid.win} seconden Speelhal</div>${plusM ? `<div class="plus">+ ${plusM} minuten op de iPad</div>` : ""}<div class="row"><button class="b" data-a="kaart">${ic("verder")}Verder</button>${f.i === "arena" ? `<button class="b w" data-a="oefen">Nog een gevecht</button>` : ""}${gevangen(kid) ? `<button class="b w" data-a="hal">${ic("speelhal")}Kies een spel</button>` : ""}</div></div></div></div>`, GROND[f.w]);
+  show(`<div class="full res">${decor(f.w)}${terug("kaart")}<div class="mid"><div class="big">${monster(f.foe, kid.caught[f.foe] > 1)}</div><div class="panel"><h1>${eerste && f.i !== "arena" ? `Monster ${naam} gevangen!` : "Gewonnen!"}</h1>${sterren(st)}<div class="plus pt">+ ${punten} punten</div>${eerste && f.i !== "arena" ? `<p class="slot">${slot(naam, f, f.w)}</p>` : ""}${extra ? `<p>${extra}</p>` : ""}<div class="plus">+ ${kid.win} seconden Speelhal</div>${plusM ? `<div class="plus">+ ${plusM} minuten op de iPad</div>` : ""}<div class="row"><button class="b" data-a="kaart">${ic("verder")}Verder</button>${f.i === "arena" ? `<button class="b w" data-a="oefen">Nog een gevecht</button>` : ""}${gevangen(kid) ? `<button class="b w" data-a="hal">${ic("speelhal")}Kies een spel</button>` : ""}</div></div></div></div>`, GROND[f.w]);
   beweeg(app.querySelector(".big"), [{ transform: "scale(.2) rotate(-20deg)" }, { transform: "scale(1.15)" }, { transform: "none" }], { duration: 600, easing: "ease-out" });
 }
 
