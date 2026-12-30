@@ -19,6 +19,8 @@ const NIVMAX = 10, NIEUWS = {
   duik: { 3: "De zwemband drijft weg", 5: "Pas op voor de meeuw" }, baan: { 3: "Twee gaten achter elkaar", 5: "Superhoge snelheid" }, ren: { 3: "Er staan stekels", 5: "Er vliegen vleermuizen" }, piloot: { 3: "De ringen bewegen", 5: "De ringen worden kleiner" },
   snake: { 3: "Er staan muurtjes", 5: "De rand is nu ook een muur" }, rol: { 3: "Er schuiven palen heen en weer", 5: "Stukken baan zonder hek" }, slang: { 3: "Grote slangen jagen op jou", 5: "Er komen snelle slangen bij" }
 };
+// Zoveel punten zijn nodig om van niveau n naar n + 1 te gaan. Het telt door over meerdere beurten.
+const DOEL1 = { vlieg: 60, zoek: 20, bowl: 35, duik: 90, snake: 18, baan: 50, rol: 65, ren: 60, slang: 80, piloot: 30 }, nivDoel = (id, n) => Math.round(DOEL1[id] * (1 + (n - 1) * .15));
 const nieuwsVan = (id, n) => NIEUWS[id][n] || "Sneller en lastiger";
 function sterPad(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .48 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
 function tekenSter(g, x, y, r) { sterPad(g, x, y, r); g.fillStyle = "#ffc928"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = "#2b1b4d"; g.stroke(); }
@@ -253,13 +255,13 @@ const SPEL = {
 
   zoek(w) {
     // verstoppertje in het donker: druk op een schuilplek of sleep de zaklamp. Pas op voor het spook!
-    const { b, h, g } = w, breed = b > h, kol = breed ? 4 : 2, rij = breed ? 2 : 4, m = Math.min(b / kol, h * .74 / rij), R = m * .38, LAMP0 = Math.min(b, h) * (w.n > 4 ? .27 - (w.n - 4) * .012 : .27); let LAMP = LAMP0, beurt = -1, thema = 0;
+    const { b, h, g } = w, breed = b > h, kol = breed ? 4 : 2, rij = breed ? 2 : 4, m = Math.min(b / kol, h * .74 / rij), R = m * .38, LAMP0 = () => Math.min(b, h) * (w.n > 4 ? .27 - (w.n - 4) * .012 : .27); let LAMP = LAMP0(), beurt = -1, thema = 0;
     const PLEK = [["", "#8edcf2", "#fdf3c4", "#b5dfa0", "#86c765"], ["Het strand!", "#6fd0f2", "#fff3c9", "#3fa9d8", "#f0d9a0"], ["Sneeuw!", "#a9d4f2", "#f4fbff", "#d5e8f6", "#ffffff"], ["De speelkamer!", "#ffc9de", "#fff1d6", "#f7a8c4", "#d9a066"]];
     const plek = []; for (let r = 0; r < rij; r++) for (let k = 0; k < kol; k++) plek.push({ x: b * (k + .5 + (r % 2 ? .08 : -.08)) / kol, y: h * .36 + h * .6 * (r + .35) / rij, soort: (r * 3 + k) % 3, schud: 0, wie: null, leeg: 0, licht: 0 });
     const lamp = { x: b / 2, y: h * .6, aan: 1 }, spook = { x: -R * 2, y: h * .5, t: 0, weg: 4 }; let ronde = w.n - 1, fase = "ren", t = 0, wie = [], schrik = 0, hart = 0, tekst = "", max = 15, donker = 0, neer = false, ooit = false, raak = false; const VAST = .75; // zo lang schijnen en je hebt hem
     const kies = a => a[Math.floor(Math.random() * a.length)], over = () => wie.filter(q => !q.pop), bij = (x, y) => plek.find(q => Math.abs(q.x - x) < R * 1.25 && y > q.y - R * 1.5 && y < q.y + R * 1.1);
     const nieuw = () => {
-      ronde++; beurt++; thema = beurt % 4; LAMP = LAMP0 * (beurt % 3 === 2 ? 1.55 : 1); fase = "ren"; t = 0; tekst = ""; hart = 0; max = Math.max(12, 24 - ronde); raak = false; const vrij = plek.slice().sort(() => Math.random() - .5); plek.forEach(p => { p.wie = null; p.leeg = 0; p.licht = 0; p.ster = 0; p.cadeau = Math.random() < .35; }); wie = [];
+      ronde++; beurt++; thema = beurt % 4; LAMP = LAMP0() * (beurt % 3 === 2 ? 1.55 : 1); fase = "ren"; t = 0; tekst = ""; hart = 0; max = Math.max(12, 24 - ronde); raak = false; const vrij = plek.slice().sort(() => Math.random() - .5); plek.forEach(p => { p.wie = null; p.leeg = 0; p.licht = 0; p.ster = 0; p.cadeau = Math.random() < .35; }); wie = [];
       for (let i = 0; i < Math.min(4, 1 + Math.ceil(ronde / 2)); i++) { const p = vrij[i], x = { img: i === 0 ? w.held : w.plaat(3 + Math.floor(Math.random() * 24)), goud: i > 0 && Math.random() < .3, p, start: i * .22, x: b / 2 + (i - 1.5) * R, y: h * .28, pop: 0, sluip: 0, van: null }; p.wie = x; wie.push(x); }
     };
     nieuw();
@@ -544,15 +546,15 @@ const SPEL = {
     const LAND = [{ a: "#3f9be8", c: "#d9f1ff", ga: "#9ad07c", gc: "#4c9a3c", berg: "#8fb3c9" }, { t: "Boven zee!", a: "#37a7ea", c: "#e4f8ff", ga: "#59c3e6", gc: "#0b6fae", berg: "#e9d49a" }, { t: "De woestijn!", a: "#ff9d5c", c: "#ffeab8", ga: "#f3d08a", gc: "#d39a4a", berg: "#c97a4a" }, { t: "De stad!", a: "#141046", c: "#6a4fa8", ga: "#3b3a5c", gc: "#22213c", berg: "#2b2660" }, { t: "De ruimte!", a: "#080621", c: "#33206b", ga: "#77709c", gc: "#4a4470", berg: "#57508a" }];
     let land = 0, bezig = 0, eind = 78, teller = 0, vorm = 0, turbo = 0, magneet = 0, roep = 0;
     let x = 0, y = 0, dx = 0, dy = 0, los = null, t = 0, z = 0, au = 0, blij = 0, vol = 14, rx = 0, ry = 0;
-    const maxX = b / m * .62, maxY = .5, RG = w.n > 4 ? 1 - (w.n - 4) * .045 : 1;
+    const maxX = b / m * .62, maxY = .5, RG = () => w.n > 4 ? 1 - (w.n - 4) * .045 : 1, WIJD = () => Math.min(1, .6 + w.n * .08); // hoe hoger het niveau, hoe verder de ringen uit elkaar
     const maak = () => { while (vol < z + 60) {
       if (vol > eind) { bezig = volgende(); vol += 5; ding.push({ z: vol, x: 0, y: 0, poort: bezig }); vol += 5; rx = ry = 0; ding.push({ z: vol, x: 0, y: 0, bel: Math.random() < .5 ? "turbo" : "magneet" }); eind = vol + 74; vorm = 1 + Math.floor(Math.random() * 3); teller = 0; }
-      const stap = vorm === 2 ? 4.8 : 7.5; vol += stap; teller++;
-      if (vorm === 1) { rx = Math.sin(teller * .75) * maxX * .75; ry = Math.sin(teller * .4) * .2; } // slinger
-      else if (vorm === 2) { rx = Math.cos(teller * .62) * Math.min(.55, maxX * .8); ry = Math.sin(teller * .62) * .34; } // spiraal
-      else { rx = Math.max(-maxX * .9, Math.min(maxX * .9, rx + (Math.random() - .5) * 1.1)); ry = Math.max(-.4, Math.min(.42, ry + (Math.random() - .5) * .7)); }
+      const W = WIJD(), stap = (vorm === 2 ? 6 : 9) + W * 2; vol += stap; teller++;
+      if (vorm === 1) { rx = Math.sin(teller * 1.15) * maxX * W * .95; ry = Math.sin(teller * .7) * .42 * W; } // slinger
+      else if (vorm === 2) { rx = Math.cos(teller * .9) * Math.min(.85, maxX * .9) * W; ry = Math.sin(teller * .9) * .46 * W; } // spiraal
+      else { const ver = maxX * W * (.7 + Math.random() * .6); rx = rx + ver > maxX * .92 || rx - ver > -maxX * .92 && Math.random() < .5 ? rx - ver : rx + ver; rx = Math.max(-maxX * .92, Math.min(maxX * .92, rx)); ry = (Math.random() - .5) * .92 * W; } // kriskras
       ding.push({ z: vol, x: rx, y: ry, extra: teller % 7 === 6 });
-      if (vorm !== 2 && vol > 40 && Math.random() < .45) ding.push({ z: vol + 3.6, x: rx + (Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .3), y: ry * .5, s: bezig === 4 ? "rots" : bezig === 1 ? "vogel" : "", ballon: ["#e0383e", "#7a45c9", "#2378d8", "#1c9a50"][Math.floor(Math.random() * 4)] });
+      if (vorm !== 2 && vol > 40 && Math.random() < .45) ding.push({ z: vol + stap * .5, x: rx + (Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .3), y: ry * .5, s: bezig === 4 ? "rots" : bezig === 1 ? "vogel" : "", ballon: ["#e0383e", "#7a45c9", "#2378d8", "#1c9a50"][Math.floor(Math.random() * 4)] });
       if (bezig !== 4) for (const k of [-1, 1]) if (Math.random() < .8) ding.push({ z: vol + Math.random() * stap, x: k * (1.25 + Math.random() * 2.6), deco: bezig, y: 0, maat: .75 + Math.random() * .6, nr: Math.floor(Math.random() * 9) });
     } };
     maak();
@@ -564,7 +566,7 @@ const SPEL = {
         if (magneet > 0 || turbo > 0) for (const d of ding) if (!d.ballon && !d.poort && d.deco == null && d.z - z < 14) { const k = Math.min(1, dt * 3.5); d.y += (y - d.y) * k; if (d.x0 != null) d.x0 += (x - d.x) * k; else d.x += (x - d.x) * k; } // de ringen komen naar je toe
         for (let i = ding.length - 1; i >= 0; i--) { const d = ding[i]; if (d.z - z > 1) continue; ding.splice(i, 1); const a = Math.hypot(d.x - x, d.y - y); if (d.deco != null) continue;
           if (d.poort) { land = d.poort; roep = 1.6; w.scoor(2); w.toon([[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .25]]); continue; } if (d.bel) { if (a < .45) { if (d.bel === "turbo") turbo = 4; else magneet = 9; w.toon([[300, 0, .1], [600, .08, .1], [900, .16, .16]]); } continue; }
-          if (d.ballon) { if (a < .27 && turbo <= 0) { au = 1.3; w.scoor(-1); w.toon([[140, 0, .25]], "sawtooth"); } } else if (a < .34 * RG) { w.scoor(d.extra ? 3 : 1); blij = .35; w.toon([[784, 0, .07], [1175, .07, .14]]); } }
+          if (d.ballon) { if (a < .27 && turbo <= 0) { au = 1.3; w.scoor(-1); w.toon([[140, 0, .25]], "sawtooth"); } } else if (a < .34 * RG()) { w.scoor(d.extra ? 3 : 1); blij = .35; w.toon([[784, 0, .07], [1175, .07, .14]]); } }
       },
       teken() {
         const H = h * .46, D = LAND[land], cx = x * .55, cy = y * .55, kantel = (dx - x) * .35; g.save(); g.translate(b / 2, h / 2); g.rotate(-kantel * .3); g.scale(1.12, 1.12); g.translate(-b / 2, -h / 2);
@@ -579,7 +581,7 @@ const SPEL = {
           if (d.s === "rots") { g.save(); g.translate(X, Y); g.rotate(t + d.z); g.fillStyle = "#a08a7a"; g.beginPath(); for (let i = 0; i < 8; i++) { const q = k * (i % 2 ? .24 : .19), a = i * Math.PI / 4; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.fillStyle = "#7a6656"; for (const [q, c, s2] of [[-.07, -.05, .05], [.08, .02, .04], [-.01, .1, .035]]) { g.beginPath(); g.arc(q * k, c * k, s2 * k, 0, 7); g.fill(); } g.restore(); g.globalAlpha = 1; return; }
           if (d.s === "vogel") { const f = Math.sin(t * 9 + d.z) * k * .13; g.strokeStyle = "#2b1b4d"; g.lineCap = "round"; for (const [l, kl] of [[.085, "#2b1b4d"], [.055, "#fff"]]) { g.lineWidth = k * l; g.strokeStyle = kl; g.beginPath(); g.moveTo(X - k * .3, Y - f); g.quadraticCurveTo(X - k * .12, Y - k * .12, X, Y); g.quadraticCurveTo(X + k * .12, Y - k * .12, X + k * .3, Y - f); g.stroke(); } g.fillStyle = "#fff"; g.beginPath(); g.arc(X, Y, k * .09, 0, 7); g.fill(); g.fillStyle = "#ff8a3c"; g.beginPath(); g.moveTo(X - k * .03, Y); g.lineTo(X + k * .03, Y); g.lineTo(X, Y + k * .07); g.fill(); g.globalAlpha = 1; return; }
           if (d.ballon) { g.fillStyle = d.ballon; g.beginPath(); g.arc(X, Y - k * .05, k * .2, 0, 7); g.fill(); g.beginPath(); g.moveTo(X - k * .17, Y + k * .05); g.lineTo(X + k * .17, Y + k * .05); g.lineTo(X + k * .05, Y + k * .2); g.lineTo(X - k * .05, Y + k * .2); g.fill(); g.fillStyle = "#fff"; g.globalAlpha *= .4; g.fillRect(X - k * .03, Y - k * .25, k * .06, k * .42); g.globalAlpha = 1; g.fillStyle = "#7a4a2a"; g.fillRect(X - k * .05, Y + k * .24, k * .1, k * .07); }
-          else { g.strokeStyle = "#2b1b4d"; g.lineWidth = k * .085; g.beginPath(); g.arc(X, Y, k * .32 * RG, 0, 7); g.stroke(); g.strokeStyle = d.extra ? `hsl(${Math.round(t * 300 % 360)},90%,65%)` : "#ffc928"; g.lineWidth = k * .055; g.stroke(); if (d.extra) tekenSter(g, X, Y, k * .12); }
+          else { g.strokeStyle = "#2b1b4d"; g.lineWidth = k * .085; g.beginPath(); g.arc(X, Y, k * .32 * RG(), 0, 7); g.stroke(); g.strokeStyle = d.extra ? `hsl(${Math.round(t * 300 % 360)},90%,65%)` : "#ffc928"; g.lineWidth = k * .055; g.stroke(); if (d.extra) tekenSter(g, X, Y, k * .12); }
           g.globalAlpha = 1;
         }); g.restore();
         if (turbo > 0) { g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 4; for (let i = 0; i < 12; i++) { const a = i * .52 + t * 3 % .5, r1 = m * (.45 + (t * 2 + i * .3) % .4); g.beginPath(); g.moveTo(b / 2 + Math.cos(a) * r1, h / 2 + Math.sin(a) * r1); g.lineTo(b / 2 + Math.cos(a) * r1 * 1.25, h / 2 + Math.sin(a) * r1 * 1.25); g.stroke(); } }
@@ -610,24 +612,30 @@ const tel = (n, e) => `${n} ${n === 1 ? { sterren: "ster", punten: "punt", ringe
 // Op een telefoon mag staand ook, maar niet draaien midden in een spel: het speelveld zou dan uitrekken.
 const vinger = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
 const verkeerd = () => { const staand = innerHeight > innerWidth, c = document.querySelector(".veld canvas"); return vinger && Math.min(innerWidth, innerHeight) >= 600 && staand || !!c && c.height > c.width !== staand; };
-// Start een spel in element el. o = {svg, plaat(n) (tekst van een ander monster), toon, tijd (seconden), tik(rest), klaar(score, rest)}. Geeft een functie terug om te stoppen.
+// Start een spel in element el. o = {niv: {nu, p} (niveau en punten daarin, telt hier door), svg, plaat(n) (tekst van een ander monster), toon, tijd (seconden), tik(rest), klaar(score, rest)}. Geeft een functie terug om te stoppen.
 function startSpel(id, el, o) {
   const c = el.querySelector("canvas"), st = el.querySelector(".stand"), g = c.getContext("2d");
   const b = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   c.width = b * dpr; c.height = h * dpr; g.scale(dpr, dpr);
   const held = beeldVan(o.svg), album = {};
-  let score = 0, uit = false, vorig = 0, rest = o.tijd, vol = Math.ceil(rest);
+  let score = 0, uit = false, vorig = 0, rest = o.tijd, vol = Math.ceil(rest), feest = 0, erbij = 0; const N = o.niv;
+  st.innerHTML = `<span></span><i class="nvb"><b></b></i>`; const sTxt = st.firstChild, sBalk = st.querySelector("b"), balk = () => { sBalk.style.width = (N.nu >= NIVMAX ? 100 : Math.min(100, N.p / nivDoel(id, N.nu) * 100)) + "%"; }; balk();
   const eind = () => { if (!uit) { uit = true; o.klaar(score, Math.max(0, Math.round(rest))); } };
-  const w = { b, h, g, held, n: o.niveau || 1, toon: o.toon, plaat: n => album[n] = album[n] || beeldVan(o.plaat(n)), scoor: n => { score = Math.max(0, score + n); } }, s = SPEL[id](w), eenheid = HAL.find(x => x.id === id).eenheid;
+  const w = { b, h, g, held, n: N.nu, toon: o.toon, plaat: n => album[n] = album[n] || beeldVan(o.plaat(n)), scoor: n => { score = Math.max(0, score + n); if (n > 0 && N.nu < NIVMAX) { N.p += n; if (N.p >= nivDoel(id, N.nu)) erbij = 1; balk(); } } }, s = SPEL[id](w), eenheid = HAL.find(x => x.id === id).eenheid;
   aanraak(c, (n, x, y) => { if (s[n] && !uit) s[n](x, y); });
   const frame = nu => {
     if (uit || !document.contains(c)) { uit = true; return; }
     if (verkeerd()) { vorig = 0; return requestAnimationFrame(frame); }
     const dt = Math.min(.04, (nu - (vorig || nu)) / 1000); vorig = nu; rest -= dt;
-    s.stap(dt); if (rest <= 0 && !(rest > -5 && s.bezig && s.bezig())) return eind(); // een bal die rolt mag nog uitrollen
+    if (feest > 0) { // nieuw niveau: spel en klok staan even stil
+      feest -= dt; rest += dt; s.teken(); g.fillStyle = "rgba(43,27,77,.45)"; g.fillRect(0, 0, b, h); kreet(g, b, h * .45, `Niveau ${N.nu}!`);
+      g.font = `800 ${Math.min(30, b / 17)}px ui-rounded,"Arial Rounded MT Bold",sans-serif`; g.fillStyle = "#fff"; g.fillText(nieuwsVan(id, N.nu), b / 2, h * .45 + 54); return requestAnimationFrame(frame);
+    }
+    s.stap(dt); if (erbij && !(s.bezig && s.bezig())) { erbij = 0; N.nu++; N.p = 0; w.n = N.nu; feest = 1.8; balk(); o.toon([[523, 0, .12], [659, .12, .12], [784, .24, .12], [1047, .36, .3]]); }
+    if (rest <= 0 && !(rest > -5 && s.bezig && s.bezig())) return eind(); // een bal die rolt mag nog uitrollen
     try { if (held.complete && held.naturalWidth) s.teken(); } catch (e) { if (e.name !== "InvalidStateError") throw e; } // plaatje nog niet klaar
     const sec = Math.max(0, Math.ceil(rest)); if (sec !== vol) { vol = sec; o.tik(sec); }
-    const txt = `${tel(score, eenheid)}. ${s.status && b > 600 ? s.status() + ". " : ""}Nog ${sec} sec`; if (st.textContent !== txt) st.textContent = txt;
+    const txt = `Niveau ${N.nu}${b > 600 ? ". " : "\n"}${tel(score, eenheid)}. ${s.status && b > 600 ? s.status() + ". " : ""}Nog ${sec} sec`; if (sTxt.textContent !== txt) sTxt.textContent = txt;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
