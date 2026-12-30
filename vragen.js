@@ -209,8 +209,13 @@ function dagMix(src, n, stats) { // n opgaven door elkaar: eerst wat vandaag ter
 }
 // Opbouw binnen een level: eerst de kleine getallen, dan de grotere. Een beetje toeval houdt het afwisselend.
 function opbouw(rij) {
-  const w = new Map(rij.map(q => [q, Math.max(0, ...(`${q.sum || q.text || ""} ${q.type === "num" ? q.ans : ""}`.replace(/\./g, "").match(/\d+/g) || []).map(Number)) * (.85 + Math.random() * .3)]));
+  const w = new Map(rij.map(q => [q, Math.max(0, ...(`${q.sum || q.text || ""} ${q.pre || ""} ${q.post ? q.post + " 9" : ""} ${q.type === "num" ? q.ans : ""}`.replace(/\./g, "").match(/\d+/g) || []).map(Number)) * (.85 + Math.random() * .3)]));
   const uit = rij.filter(q => !q.extra).sort((a, b) => w.get(a) - w.get(b)); rij.forEach((q, i) => { if (q.extra) uit.splice(i, 0, q); }); return uit;
+}
+// Ging het mis? Dan wordt de rest van het level makkelijker: de kleinste sommen uit een nieuwe greep.
+function makkelijker(src, n, past = () => true) {
+  const m = new Map(); for (let i = 0; i < 40 * src.length; i++) { const q = src[i % src.length].g(); if (past(q)) m.set(q.key, q); }
+  return opbouw([...m.values()]).slice(0, Math.max(n, 5)).sort(() => Math.random() - .5).slice(0, n);
 }
 // Kies n vragen; wat eerder fout ging komt vaker terug.
 function kies(src, n, stats) {
