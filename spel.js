@@ -24,7 +24,7 @@ function apart(k) {
 }
 const wereldVan = (i, pad) => vakVan(pad).w[Math.floor(i / 6)], mon = (i, pad = kid.pad) => 3 + wereldVan(i, pad) * 6 + i % 6, wereld = i => wereldVan(i, kid.pad);
 bij();
-if (!db.proef1) { db.proef1 = 1; db.kids.forEach(k => { if (/^papa$/i.test(k.name.trim())) zorg(k, "inst", {}).proef = 1; }); } // eenmalig: speler Papa mag alles uitproberen, uit te zetten bij Voor ouders
+if (!db.proef2) { db.proef2 = 1; db.kids.forEach(k => { if (/^pap(p?a)?$/i.test(k.name.trim())) zorg(k, "inst", {}).proef = 1; }); } // eenmalig: speler Papa mag alles uitproberen, uit te zetten bij Voor ouders
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { toast("Opslaan lukt niet op dit toestel"); } };
 let kid = null, F = null, form = null;
 // Wat ouders aan of uit zetten (k.inst). Staat er niets, dan is alles aan.
