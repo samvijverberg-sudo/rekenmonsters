@@ -7,7 +7,7 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken,
 - Gemaakt voor iOS 12 en nieuwer, dus ook voor oude iPads.
 - Zet hem op elke iPad op het beginscherm en maak daar de speler aan. De speler kiest zijn groep; onder Voor ouders stel je het niveau per vak bij.
 - Vakken: Rekenen (18 levels in 3 werelden), Klokkijken (12 levels in 2 werelden), Taal (12 levels in 2 werelden, van losse woorden tot teksten begrijpen) en Topografie (12 levels in 2 werelden: plattegrond, windrichtingen, provincies, Europa, de wereld). Een nieuw vak is een regel in `VAKKEN` (`voortgang.js`) plus werelden en monsters. Bij 70% meteen goed vang je het monster. Fouten krijgen uitleg en komen vaker terug.
-- Elk verslagen monster geeft 30 seconden Speelhal (per kind in te stellen). Het kind kiest zelf een spel; tijd die over is blijft bewaard.
+- Elk verslagen monster geeft 1 minuut Speelhal (per kind in te stellen). Het kind kiest zelf een spel; tijd die over is blijft bewaard.
 - Iedere speler ontwerpt een eigen monster; bijzondere onderdelen komen vrij door monsters te vangen, kostuums door punten te verdienen.
 - Startopdracht (`schatting.js`): bij elk nieuw vak eerst tien vragen die makkelijker of moeilijker worden met elk antwoord. Daarmee kiest het spel de groep en de eerste wereld. Een ouder kan de vragen opnieuw klaarzetten bij Niveau.
 - Negen leerspellen (`leerspel.js`) zijn onderdeel van de levels en gebruiken dezelfde opgaven: vliegen, gooien, zoeken, stuiteren, springen of water spuiten naar het goede antwoord. Er is geen los menu voor: de kaart kiest het spel (plaatje van een spelcomputer).

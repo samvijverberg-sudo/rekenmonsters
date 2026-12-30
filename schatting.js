@@ -33,16 +33,16 @@ function startPool(vak) { // alle onderdelen van groep 3 tot en met 8 met hun mo
   if (!STARTP[vak]) { STARTP[vak] = []; for (let g = 3; g < 9; g++) { const lv = vakVan(vak).lv(g); lv.forEach((l, i) => { if (!l.boss && !l.mix && !l.src[0].tekst) STARTP[vak].push({ s: l.src[0], m: levelMoeite(g, i, lv.length) }); }); } }
   return STARTP[vak];
 }
-const startNieuw = (vak, g) => ({ vak, g, kans: RASTER.map(t => Math.exp(-Math.pow((t - g + .3) / 1.1, 2) / 2)), nr: 0, op: [], cat: "" });
+const startNieuw = (vak, g) => ({ vak, g, kans: RASTER.map(t => Math.exp(-Math.pow((t - g + .4) / (g < 5 ? .8 : 1.1), 2) / 2)), top: g - .8, nr: 0, al: {}, op: [], cat: "" });
 const startSchat = s => { const som = s.kans.reduce((a, x) => a + x, 0); return RASTER.reduce((a, t, i) => a + t * s.kans[i], 0) / som; };
-function startVraag(s) { // de eerste vraag is makkelijk; daarna iets waar het kind ongeveer 7 van de 10 keer goed op antwoordt
-  const doel = startSchat(s) + (s.nr ? .3 : -.7), rij = startPool(s.vak).filter(x => !s.op.includes(x.s)).sort((a, b) => Math.abs(a.m - doel) - Math.abs(b.m - doel)).slice(0, 5);
-  let x, q, i = 0; do { x = pick(rij); q = x.s.g(); } while (q.cat === s.cat && ++i < 12);
+function startVraag(s) { // begint makkelijk en klimt pas na een goed antwoord, in kleine stapjes; nooit ver boven de eigen groep (groep 3 krijgt dus geen 50 + 40)
+  const jong = s.g < 5, hoogst = s.g + (jong ? .15 : 1), doel = Math.min(startSchat(s) + .1, s.top + (s.nr ? jong ? s.nr < 3 ? 0 : .12 : .4 : 0), s.mis ? s.nu.m - .2 : 9), rij = startPool(s.vak).filter(x => !s.op.slice(-2).includes(x.s) && x.m <= hoogst).sort((a, b) => Math.abs(a.m - doel) - Math.abs(b.m - doel)).slice(0, jong ? 3 : 4);
+  let x, q, i = 0; do { x = pick(rij); q = x.s.g(); } while ((s.al[q.key] || q.cat === s.cat && i < 12) && ++i < 40); s.al[q.key] = 1;
   s.nu = { m: x.m, gok: q.type === "pick" ? 1 / q.opts.length : 0 }; s.op.push(x.s); s.cat = q.cat; s.nr++; return q;
 }
-function startBij(s, goed) { const { m, gok } = s.nu; s.kans = s.kans.map((k, i) => { const p = gok + (1 - gok) * KANS(RASTER[i], m); return k * (goed ? p : 1 - p); }); }
+function startBij(s, goed) { const { m, gok } = s.nu; s.mis = !goed; if (goed) s.top = Math.max(s.top, m); s.kans = s.kans.map((k, i) => { const p = gok + (1 - gok) * KANS(RASTER[i], m); return k * (goed ? p : 1 - p); }); }
 function startKlaar(k, s) { // groep en eerste wereld kiezen, liever iets te makkelijk dan te moeilijk
-  const t = startSchat(s), g = Math.max(3, Math.min(8, Math.round(t - .1))), n = vakVan(s.vak).lv(g).length; let w = 0;
+  const t = startSchat(s), g = Math.max(3, Math.min(8, s.g + (s.g < 5 ? 0 : 1), Math.round(t - .1))), n = vakVan(s.vak).lv(g).length; let w = 0;
   while ((w + 1) * 6 < n && levelMoeite(g, (w + 1) * 6, n) <= t - .25) w++;
   k[s.vak] = g; (k.over || (k.over = {}))[s.vak.toUpperCase() + g] = w * 6; (k.st || (k.st = {}))[s.vak] = 1;
   (k.sch || (k.sch = {}))[s.vak] = { t: Math.round(Math.max(2.5, Math.min(8.9, t)) * 1000) / 1000, n: 15, g };

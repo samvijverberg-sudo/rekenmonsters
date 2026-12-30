@@ -19,8 +19,8 @@ function stemZin(z) { // de hele zin, anders gelijmd uit stukken tekst en getall
   }
   return uit;
 }
-// losse leeswoorden: "Het woord is: kip."
-const stemWoord = w => { const s = "w" + stemSleutel(w); return STEMSET.has(s) ? s : ""; };
+// losse leeswoorden: "Het woord is: kip.", rustig gesproken; daar knippen we niets uit, anders vallen zachte letters weg
+const stemWoord = w => { const s = "v" + stemSleutel(w); return STEMSET.has(s) ? (stemHeel[s] = 1, s) : ""; }, stemHeel = {};
 function stemRij(t) { const uit = []; (String(t).match(/(?:[^.!?…]|[.](?=\d))+[.!?…]*/g) || []).forEach(z => { if (/[a-z0-9]/i.test(z)) { const r = stemZin(z); if (r) { if (uit.length) uit.push(""); uit.push(...r); } else if (window.stemMist) stemMist(z.trim()); } }); return uit; } // "" is een korte stilte
 const luid = new Audio(); let stemBeurt = 0, stemOpen = false;
 const stemUrl = {}, stemHaal = s => stemUrl[s] || (stemUrl[s] = fetch(`stem/${s}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(e => { delete stemUrl[s]; throw e; }));
@@ -39,7 +39,8 @@ function stemLos(rij, beurt) { // noodweg: stukje voor stukje
 }
 // Stukken aan elkaar zetten zonder gaten: stilte eraf, lange stiltes binnenin korter, en alles als één geluid afspelen.
 const STILTE = { stuk: .03, zin: .16, binnen: .1 }, stemPcm = {}; let stemCtx = null; // seconden
-function stemKnip(d, sr) {
+function stemKnip(d, sr, heel) {
+  if (heel) return d;
   const h = Math.round(sr / 100), n = Math.floor(d.length / h), e = []; let top = 0;
   for (let i = 0; i < n; i++) { let s = 0; for (let j = i * h; j < i * h + h; j++) s += d[j] * d[j]; e.push(Math.sqrt(s / h)); top = Math.max(top, e[i]); }
   const luidt = e.map(x => x > top * .04), van = luidt.indexOf(true), tot = luidt.lastIndexOf(true); if (van < 0) return new Float32Array(0);
@@ -50,7 +51,7 @@ function stemKnip(d, sr) {
   deel.forEach(([b, c]) => { const l = (c - b) * h; for (let i = 0; i < l; i++) uit[p + i] = d[b * h + i] * Math.min(1, i / f, (l - 1 - i) / f); p += l; });
   return uit;
 }
-const stemPiep = s => stemPcm[s] || (stemPcm[s] = fetch(`stem/${s}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ja, nee) => { stemCtx = stemCtx || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); stemCtx.decodeAudioData(b, ja, nee); })).then(b => stemKnip(b.getChannelData(0), b.sampleRate)).catch(e => { delete stemPcm[s]; throw e; }));
+const stemPiep = s => stemPcm[s] || (stemPcm[s] = fetch(`stem/${s}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ja, nee) => { stemCtx = stemCtx || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); stemCtx.decodeAudioData(b, ja, nee); })).then(b => stemKnip(b.getChannelData(0), b.sampleRate, stemHeel[s])).catch(e => { delete stemPcm[s]; throw e; }));
 async function stemPlak(rij) { // geeft { d: geluid, sr }
   const st = await Promise.all(rij.map(s => s ? stemPiep(s) : null)), sr = 44100, stuk = Math.round(STILTE.stuk * sr), zin = Math.round(STILTE.zin * sr), d = new Float32Array(st.reduce((n, x) => n + (x ? x.length + stuk : zin), 0)); let p = 0;
   st.forEach(x => { if (x) { d.set(x, p); p += x.length + stuk; } else p += zin; });
@@ -73,6 +74,6 @@ function stemSpeel(rij) {
   }).catch(() => { if (beurt === stemBeurt) stemLos(rij, beurt); });
 }
 async function stemBewaar() { // rustig op de achtergrond, zodat de stem het ook zonder internet doet
-  try { const k = await caches.open(STEMKAS), al = new Set((await k.keys()).map(r => r.url.split("/").pop())); const ruim = navigator.storage && navigator.storage.estimate, max = ruim && (await navigator.storage.estimate()).quota > 2e8 ? 1e9 : 4500; let n = 0; // oude iPads geven maar ongeveer 50 MB: bewaar daar alleen de basis, die vooraan in de lijst staat
+  try { const k = await caches.open(STEMKAS), oud = await k.keys(), al = new Set(oud.map(r => r.url.split("/").pop())); for (const r of oud) if (!STEMSET.has(r.url.split("/").pop().replace(".mp3", ""))) await k.delete(r); const ruim = navigator.storage && navigator.storage.estimate, max = ruim && (await navigator.storage.estimate()).quota > 2e8 ? 1e9 : 4500; let n = 0; // oude iPads geven maar ongeveer 50 MB: bewaar daar alleen de basis, die vooraan in de lijst staat
     for (const s of STEMSET) if (n++ < max && !al.has(s + ".mp3")) await k.add(`stem/${s}.mp3`); } catch (e) { }
 }
