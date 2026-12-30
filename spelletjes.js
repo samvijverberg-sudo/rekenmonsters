@@ -9,7 +9,7 @@ const HAL = [
   { id: "snake", naam: "Snake", nodig: 5, uitleg: "Veeg omhoog, omlaag, naar links of naar rechts. Eet de hapjes en word steeds langer. Bots niet tegen jezelf!", eenheid: "punten" },
   { id: "baan", naam: "Achtbaan", nodig: 6, uitleg: "Tik om te springen. Pak sterren, spring over de gaten en houd je vast in de looping!", eenheid: "sterren" },
   { id: "rol", naam: "Knikkerbaan", nodig: 7, uitleg: "Sleep met je vinger om de bal te sturen. Blijf op de baan, pak de munten en vlieg over de schansen!", eenheid: "munten" },
-  { id: "ren", naam: "Springavontuur", nodig: 8, uitleg: "Tik om te springen. Houd langer vast om hoger te springen. Spring op de slijmpjes, stoot tegen de blokken en pak de sterren!", eenheid: "sterren" },
+  { id: "ren", naam: "Springavontuur", nodig: 8, uitleg: "Tik om te springen. Houd langer vast om hoger te springen. Pak de sterren en reis door alle werelden!", eenheid: "sterren" },
   { id: "slang", naam: "Slangenstrijd", nodig: 9, uitleg: "Sleep om je slang te sturen. Eet slangen met een kleiner getal, dan groei je. Blijf weg van slangen met een groter getal!", eenheid: "punten" },
   { id: "piloot", naam: "Piloot", nodig: 11, uitleg: "Sleep met je vinger om het vliegtuig te sturen. Vlieg door de ringen en ontwijk de luchtballonnen!", eenheid: "ringen" }
 ];
@@ -351,41 +351,76 @@ const SPEL = {
   ren(w) {
     // zijwaarts lopen: grond met gaten, platforms, blokken en slijmpjes. Maat: 1 = een tegel
     const { b, h, g } = w, T = Math.min(h / 9.5, b / 7), X = b * .26, GY = h * .84;
-    const grond = [[-10, 16]], plat = [], blok = [], ster = [], slijm = [];
+    // Een reis door vijf werelden, na de wei telkens in een andere volgorde. Elke wereld speelt anders.
+    const LAND = [
+      { t: "", a: "#7ec8f5", c: "#eaf8ff", h1: "#b9e0c0", h2: "#8fcf9a", g: "#a8642c", d: "#8a4f20", gras: "#5fae4b", put: "#2b1b4d" },
+      { t: "Springen!", a: "#ff9ecb", c: "#fff1c9", h1: "#ffc4dd", h2: "#f79ac0", g: "#c65b93", d: "#a8447a", gras: "#ffd84d", put: "#7a2f63" },
+      { t: "De maan!", a: "#120d3a", c: "#4b3a94", h1: "#4a4380", h2: "#655ca3", g: "#8d8aa8", d: "#74718f", gras: "#c9c6de", put: "#0b0826", G: 12, V: 7.6 },
+      { t: "Lava!", a: "#5a1630", c: "#f08a3c", h1: "#7a2338", h2: "#56182b", g: "#4b3440", d: "#38252f", gras: "#7d5a63", put: "#ff7a1f" },
+      { t: "Raket!", a: "#1f2f8f", c: "#8fd0ff", h1: "#c8dcf5", h2: "#e8f2ff", g: "#eef5ff", d: "#cfdff2", gras: "#ffffff", put: "#5b8fd0" }];
+    const veer = [], vlag = [], bel = [], vonk = [], LANG = 46; let land = 0, bezig = 0, beurt = [], eind = LANG, vast = false, reus = 0, magneet = 0, roep = 0;
+    const grond = [[-10, 16, 0]], plat = [], blok = [], ster = [], slijm = [];
     let vol = 16, x = 0, y = 0, vy = 0, v = 4.4, los = false, houd = 0, au = 0, t = 0, hup = 0;
     const maak = () => { while (vol < x + b / T + 14) {
-      const gat = 1.6 + Math.random() * 1.1, L = 9 + Math.floor(Math.random() * 7), a = vol + gat; grond.push([a, a + L]); for (let i = 0; i < 3; i++) ster.push({ x: vol + gat * (i + .5) / 3, y: 2.3 + (i === 1 ? .35 : 0) });
+      if (vol > eind) { // volgende wereld
+        if (!beurt.length) beurt = [1, 2, 3, 4].sort(() => Math.random() - .5); if (beurt[0] === bezig) beurt.reverse(); bezig = beurt.shift(); eind = vol + LANG; vlag.push({ x: vol - 1, land: bezig });
+        grond.push([vol, vol + 6, bezig]); bel.push({ x: vol + 4, y: 1.6, s: Math.random() < .5 ? "reus" : "magneet" }); vol += 6;
+        if (bezig === 4) { const L = 42; grond.push([vol, vol + L, 4]); for (let i = 0; i < 36; i++) if (i % 9 < 7) ster.push({ x: vol + 2 + i, y: 3 + Math.sin(i / 9 * 2 * Math.PI / 2) * 2 }); for (let i = 0; i < 4 + w.n * .5; i++) slijm.push({ x: vol + 10 + i * 9, r: -1, van: i, tot: 1e9, plat: 0, vleer: 1 + Math.random() * 4 }); vol += L; eind = vol - 1; }
+        continue;
+      }
+      if (bezig === 1) { // trampolines met een boog van sterren
+        const L = 12, a = vol; grond.push([a, a + L, 1]); veer.push({ x: a + 3, in: 0 }); for (let i = 1; i < 10; i++) { const q = i * .11; ster.push({ x: a + 3 + 5.3 * q, y: 15 * q - 13.5 * q * q + .5 }); } if (Math.random() < .6) slijm.push({ x: a + 9.5, r: 1, van: a + 8.6, tot: a + L - .7, plat: 0 }); vol = a + L + (Math.random() < .5 ? 1.8 : 0); continue;
+      }
+      if (bezig === 3) { // eilandjes en platforms die op en neer gaan boven de lava
+        const a = vol + 1.5; plat.push([a, a + 3.2, 1.2, .7, Math.random() * 6]); for (let i = 0; i < 3; i++) ster.push({ x: a + .6 + i, y: 3 }); const c = a + 4.6, L = 5 + Math.floor(Math.random() * 3); grond.push([c, c + L, 3]); if (Math.random() < .7) slijm.push({ x: c + L - 1.5, r: 1, van: c + 2.4, tot: c + L - .7, plat: 0 }); for (let i = 0; i < 2; i++) ster.push({ x: c + 1 + i, y: 1.2 }); vol = c + L; continue;
+      }
+      const gat = 1.6 + Math.random() * 1.1, L = 9 + Math.floor(Math.random() * 7), a = vol + gat; grond.push([a, a + L, bezig]); for (let i = 0; i < 3; i++) ster.push({ x: vol + gat * (i + .5) / 3, y: (bezig === 2 ? 3.4 : 2.3) + (i === 1 ? .35 : 0) }); if (bezig === 2) for (let i = 0; i < 4; i++) ster.push({ x: a + 2 + i, y: 4.4 + (i % 3 ? .4 : 0) });
       const k = Math.random(); if (k < .4) { const px = a + 3; plat.push([px, px + 3.4, 1.9]); for (let i = 0; i < 3; i++) ster.push({ x: px + .7 + i, y: 2.6 }); } else if (k < (w.n > 2 ? .6 : .8)) for (let i = 0; i < 3; i++) blok.push({ x: a + 3.4 + i, y: 2.7, vol: i === 1 || Math.random() < .3, hup: 0 });
       slijm.push({ x: a + L - 2.2, r: 1, van: a + L * .5, tot: a + L - .7, plat: 0 }); if (w.n > 2 && k >= .6) slijm.push({ x: a + 3.2, r: 0, van: 0, tot: 1e9, plat: 0, stek: 1 }); if (w.n > 4 && Math.random() < .5) slijm.push({ x: a + L * .5, r: -1, van: a - 6, tot: a + L, plat: 0, vleer: 1.7 }); vol = a + L; } };
     maak();
-    const onder = (u, hoog) => { let z = null; for (const q of grond) if (u > q[0] - .25 && u < q[1] + .25 && hoog >= -.35) z = 0; for (const q of plat) if (u > q[0] - .3 && u < q[1] + .3 && hoog >= q[2] - .02) z = Math.max(z == null ? -9 : z, q[2]); return z; };
-    const pijn = () => { if (au > 0) return; au = 1.5; w.scoor(-2); w.toon([[140, 0, .25]], "sawtooth"); };
+    const onder = (u, hoog) => { let z = null; for (const q of grond) if (u > q[0] - .25 && u < q[1] + .25 && hoog >= -.35) z = 0; for (const q of plat) if (u > q[0] - .3 && u < q[1] + .3 && hoog >= q[2] - (q[3] ? .3 : .02)) z = Math.max(z == null ? -9 : z, q[2]); return z; };
+    const pijn = () => { if (au > 0 || reus > 0) return; au = 1.5; w.scoor(-2); w.toon([[140, 0, .25]], "sawtooth"); };
     return {
-      neer() { if (!los) { vy = 9.6; los = true; houd = .24; w.toon([[330, 0, .07], [520, .05, .1]]); } }, op() { houd = 0; },
+      get land() { return land; }, get x() { return x; }, get y() { return y; }, // voor de test
+      neer() { vast = true; if (land === 4) return; if (!los) { vy = LAND[land].V || 9.6; los = true; houd = .24; w.toon([[330, 0, .07], [520, .05, .1]]); } }, op() { houd = 0; vast = false; },
       stap(dt) {
-        t += dt; au -= dt; maak(); x += v * dt; v = 4.4 + Math.min(1.6, t * .03) + (w.n - 1) * .16;
-        const oud = y; if (houd > 0) { houd -= dt; vy = 9.6; } vy -= 27 * dt; y += vy * dt;
+        t += dt; au -= dt; roep -= dt; reus -= dt; magneet -= dt; maak(); x += v * dt; v = 4.4 + Math.min(1.6, t * .03) + (w.n - 1) * .16;
+        const oud = y; const D = LAND[land]; for (const q of plat) if (q[3]) q[2] = 1.2 + Math.sin(t * 1.6 + q[4]) * q[3];
+        if (vlag.length && x > vlag[0].x) { land = vlag.shift().land; roep = 1.6; w.scoor(5); w.toon([[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .25]]); }
+        if (land === 4) { houd = 0; vy += (vast ? 17 : -13) * dt; vy = Math.max(-5, Math.min(5, vy)); if (y > 5.8 && vy > 0) { y = 5.8; vy = 0; } } else { if (houd > 0) { houd -= dt; vy = D.V || 9.6; } vy -= (D.G || 27) * dt; } y += vy * dt;
         const z = onder(x, oud); if (z != null && y <= z && vy <= 0) { y = z; vy = 0; los = false; } else if (y < 0 || z == null || y > z + .05) los = true;
         if (y < -3) { pijn(); const q = grond.find(r => r[1] > x + 1); x = Math.max(x, q[0] + .8); y = 1.5; vy = 0; }
+        for (const q of veer) { q.in = Math.max(0, q.in - dt * 3); if (Math.abs(q.x - x) < .6 && y < .4 && vy <= .1) { vy = 15; houd = 0; los = true; q.in = 1; w.toon([[300, 0, .08], [600, .07, .1], [900, .15, .14]]); } }
+        for (const q of bel) if (!q.weg && Math.abs(q.x - x) < 1 && y < q.y + 1 && y + 1.5 > q.y - .5) { q.weg = 1; if (q.s === "reus") reus = 7; else magneet = 9; w.toon([[523, 0, .08], [784, .08, .08], [1175, .16, .2]]); }
+        if (magneet > 0) for (const s of ster) { const dx = x - s.x, dy = y + .7 - s.y, e = Math.hypot(dx, dy); if (e < 4.5) { s.x += dx / e * dt * 13; s.y += dy / e * dt * 13; } }
+        for (const s of slijm) if (reus > 0 && !s.plat && Math.abs(s.x - x) < 1.3 && (!s.vleer || y + 2.6 > s.vleer && y < s.vleer + 1)) { s.plat = .01; w.scoor(2); for (let i = 0; i < 6; i++) vonk.push({ x: s.x, y: s.vleer || .4, a: Math.random() * 4 + 1, b: Math.random() * 6 + 2, t: 0 }); w.toon([[180, 0, .1]], "square"); }
+        for (const q of vonk) { q.t += dt; q.x += q.a * dt; q.y += (q.b - q.t * 14) * dt; } while (vonk.length && vonk[0].t > .8) vonk.shift();
         for (const k of blok) { k.hup = Math.max(0, k.hup - dt * 5); if (vy > 0 && Math.abs(k.x - x) < .8 && y + 1.25 > k.y && y + 1.25 < k.y + .8) { vy = -1; houd = 0; k.hup = 1; if (k.vol) { k.vol = false; w.scoor(3); w.toon([[784, 0, .07], [1047, .07, .15]]); } else w.toon([[200, 0, .06]], "square"); } }
         for (const s of ster) if (!s.weg && Math.abs(s.x - x) < .65 && s.y > y - .2 && s.y < y + 1.6) { s.weg = 1; w.scoor(1); w.toon([[880 + Math.random() * 200, 0, .07]]); }
-        for (const s of slijm) { if (s.stek) { if (Math.abs(s.x - x) < .6 && y < .5) pijn(); continue; } if (s.vleer) { if (s.plat || s.x > x + 9) { if (s.plat) s.plat += dt; continue; } s.x -= dt * 1.4; const hv = s.vleer + Math.sin(t * 3 + s.van) * .35; if (Math.abs(s.x - x) < .65 && y < hv + .6 && y + 1.2 > hv) { if (vy < -.5 && y > hv - .1) { s.plat = .01; vy = 8.5; los = true; w.scoor(4); w.toon([[520, 0, .06], [300, .05, .1]], "square"); } else pijn(); } continue; } if (s.plat) { s.plat += dt; continue; } s.x += s.r * dt * 1.1; if (s.x > s.tot) s.r = -1; if (s.x < s.van) s.r = 1; if (Math.abs(s.x - x) < .75 && y < .75) { if (vy < -.5) { s.plat = .01; vy = 8.5; los = true; w.scoor(2); w.toon([[420, 0, .06], [240, .05, .1]], "square"); } else pijn(); } }
-        while (ster.length && ster[0].x < x - 9) ster.shift(); while (blok.length && blok[0].x < x - 9) blok.shift(); while (plat.length && plat[0][1] < x - 9) plat.shift(); while (grond[0][1] < x - 9) grond.shift(); while (slijm.length && slijm[0].x < x - 9) slijm.shift();
+        for (const s of slijm) { if (s.stek) { if (s.plat) continue; if (Math.abs(s.x - x) < .6 && y < .5) pijn(); continue; } if (s.vleer) { if (s.plat || s.x > x + 9) { if (s.plat) s.plat += dt; continue; } s.x -= dt * 1.4; const hv = s.vleer + Math.sin(t * 3 + s.van) * .35; if (Math.abs(s.x - x) < .65 && y < hv + .6 && y + 1.2 > hv) { if (vy < -.5 && y > hv - .1) { s.plat = .01; vy = 8.5; los = true; w.scoor(4); w.toon([[520, 0, .06], [300, .05, .1]], "square"); } else pijn(); } continue; } if (s.plat) { s.plat += dt; continue; } s.x += s.r * dt * 1.1; if (s.x > s.tot) s.r = -1; if (s.x < s.van) s.r = 1; if (Math.abs(s.x - x) < .75 && y < .75) { if (vy < -.5) { s.plat = .01; vy = 8.5; los = true; w.scoor(2); w.toon([[420, 0, .06], [240, .05, .1]], "square"); } else pijn(); } }
+        while (veer.length && veer[0].x < x - 9) veer.shift(); while (bel.length && bel[0].x < x - 9) bel.shift(); while (ster.length && ster[0].x < x - 9) ster.shift(); while (blok.length && blok[0].x < x - 9) blok.shift(); while (plat.length && plat[0][1] < x - 9) plat.shift(); while (grond[0][1] < x - 9) grond.shift(); while (slijm.length && slijm[0].x < x - 9) slijm.shift();
       },
       teken() {
-        const S = u => X + (u - x) * T, Y = q => GY - q * T;
-        g.fillStyle = verloop(g, h, "#7ec8f5", "#eaf8ff"); g.fillRect(0, 0, b, h); g.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 5; i++) { const cx = ((i * b * .37 - x * T * .12) % (b * 1.4) + b * 1.4) % (b * 1.4) - b * .2, cy = h * (.13 + i * .11 % .3); g.beginPath(); g.arc(cx, cy, T * .4, 0, 7); g.arc(cx + T * .5, cy - T * .2, T * .5, 0, 7); g.arc(cx + T, cy, T * .38, 0, 7); g.fill(); }
-        heuvels(g, b, h, x * T * .25, h * .7, h * .06, .006, "#b9e0c0"); heuvels(g, b, h, x * T * .45, h * .79, h * .03, .01, "#8fcf9a");
-        for (const q of grond) { const a = S(q[0]), c = (q[1] - q[0]) * T; if (a > b || a + c < 0) continue; g.fillStyle = "#a8642c"; g.fillRect(a, GY, c, h); g.fillStyle = "#8a4f20"; for (let i = 0; i < c / T; i++) g.fillRect(a + (i + .3) * T, GY + T * (.6 + i % 2 * .45), T * .35, T * .16); g.fillStyle = "#5fae4b"; g.fillRect(a, GY, c, T * .32); }
-        for (const q of plat) { g.fillStyle = "#c98537"; g.fillRect(S(q[0]), Y(q[2]), (q[1] - q[0]) * T, T * .42); g.fillStyle = "#5fae4b"; g.fillRect(S(q[0]), Y(q[2]), (q[1] - q[0]) * T, T * .16); }
+        const D = LAND[land], S = u => X + (u - x) * T, Y = q => GY - q * T;
+        g.fillStyle = verloop(g, h, D.a, D.c); g.fillRect(0, 0, b, h);
+        if (land === 2) { g.fillStyle = "#fff"; for (let i = 0; i < 45; i++) { const e = Math.abs(Math.sin(i * 12.9898) * 43758.5) % 1; g.fillRect(((e * b - x * 2) % b + b) % b, i / 45 * h * .62, 2 + i % 3, 2 + i % 3); } g.fillStyle = "#5fb4f0"; g.beginPath(); g.arc(b * .78, h * .24, T * 1.2, 0, 7); g.fill(); g.fillStyle = "#7ed08a"; g.beginPath(); g.arc(b * .78 - T * .3, h * .24 - T * .2, T * .5, 0, 7); g.arc(b * .78 + T * .5, h * .24 + T * .4, T * .4, 0, 7); g.fill(); }
+        g.fillStyle = land === 2 ? "rgba(255,255,255,0)" : land === 3 ? "rgba(60,20,40,.5)" : "rgba(255,255,255,.85)"; for (let i = 0; i < 5; i++) { const cx = ((i * b * .37 - x * T * .12) % (b * 1.4) + b * 1.4) % (b * 1.4) - b * .2, cy = h * (.13 + i * .11 % .3); g.beginPath(); g.arc(cx, cy, T * .4, 0, 7); g.arc(cx + T * .5, cy - T * .2, T * .5, 0, 7); g.arc(cx + T, cy, T * .38, 0, 7); g.fill(); }
+        heuvels(g, b, h, x * T * .25, h * .7, h * .06, .006, D.h1); heuvels(g, b, h, x * T * .45, h * .79, h * .03, .01, D.h2); g.fillStyle = D.put; g.fillRect(0, GY + T * .7 + (land === 3 ? Math.sin(t * 3) * T * .08 : 0), b, h);
+        for (const q of grond) { const a = S(q[0]), c = (q[1] - q[0]) * T; if (a > b || a + c < 0) continue; const E = LAND[q[2]]; g.fillStyle = E.g; g.fillRect(a, GY, c, h); g.fillStyle = E.d; for (let i = 0; i < c / T; i++) g.fillRect(a + (i + .3) * T, GY + T * (.6 + i % 2 * .45), T * .35, T * .16); g.fillStyle = E.gras; g.fillRect(a, GY, c, T * .32); }
+        for (const q of plat) { g.fillStyle = q[3] ? "#6d5a78" : "#c98537"; g.fillRect(S(q[0]), Y(q[2]), (q[1] - q[0]) * T, T * .42); g.fillStyle = D.gras; g.fillRect(S(q[0]), Y(q[2]), (q[1] - q[0]) * T, T * .16); }
+        for (const q of vlag) { const a = S(q.x); g.fillStyle = "#fff"; g.fillRect(a - T * .06, Y(5), T * .12, T * 5); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? "#2b1b4d" : "#ffc928"; g.fillRect(a + (i % 4) * T * .4, Y(5) + Math.floor(i / 4) * T * .4, T * .4, T * .4); if (i % 4 === 3) i++; } }
+        for (const q of veer) { const a = S(q.x), d = T * (.55 - q.in * .3); g.strokeStyle = "#2b1b4d"; g.lineWidth = T * .09; g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(a + (i % 2 ? .35 : -.35) * T, GY - d * i / 4); g.stroke(); g.fillStyle = "#e0383e"; g.fillRect(a - T * .7, GY - d - T * .2, T * 1.4, T * .24); }
+        for (const q of bel) if (!q.weg) { const a = S(q.x), c = Y(q.y) + Math.sin(t * 4) * T * .1; g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.arc(a, c, T * .62, 0, 7); g.fill(); g.lineWidth = T * .07; g.strokeStyle = "#fff"; g.stroke(); if (q.s === "reus") g.drawImage(w.held, a - T * .5, c - T * .52, T, T); else hoefijzer(a, c, T * .3); }
+        for (const q of vonk) { g.fillStyle = "#ffc928"; g.beginPath(); g.arc(S(q.x), Y(q.y), T * .12, 0, 7); g.fill(); }
         for (const k of blok) { const a = S(k.x) - T * .5, c = Y(k.y + 1) - k.hup * T * .2; g.fillStyle = k.vol ? "#ffc928" : "#c9a06a"; g.fillRect(a, c, T, T); g.strokeStyle = "#7a4a2a"; g.lineWidth = T * .07; g.strokeRect(a + T * .035, c + T * .035, T * .93, T * .93); if (k.vol) { sterPad(g, a + T / 2, c + T / 2, T * .28); g.fillStyle = "#fff"; g.fill(); } }
         for (const s of ster) if (!s.weg) tekenSter(g, S(s.x), Y(s.y), T * .27);
         for (const s of slijm) { if (s.plat > .5) continue; if (s.stek) { g.fillStyle = "#6d7690"; g.strokeStyle = "#2b1b4d"; g.lineWidth = 2; for (let i = -1; i < 2; i++) { g.beginPath(); g.moveTo(S(s.x + i * .3 - .17), GY); g.lineTo(S(s.x + i * .3), GY - T * .55); g.lineTo(S(s.x + i * .3 + .17), GY); g.fill(); g.stroke(); } continue; }
           if (s.vleer) { const a = S(s.x), c = Y(s.vleer + Math.sin(t * 3 + s.van) * .35) - T * .3 + s.plat * T * 5, f = Math.sin(t * 16) * T * .25; g.fillStyle = "#4a2f7e"; g.beginPath(); g.moveTo(a, c); g.lineTo(a - T * .75, c - T * .3 + f); g.lineTo(a - T * .4, c + T * .15); g.lineTo(a, c + T * .2); g.lineTo(a + T * .4, c + T * .15); g.lineTo(a + T * .75, c - T * .3 + f); g.fill(); g.beginPath(); g.arc(a, c, T * .28, 0, 7); g.fill(); g.fillStyle = "#ffe27a"; for (const o of [-.1, .1]) { g.beginPath(); g.arc(a + o * T, c - T * .04, T * .07, 0, 7); g.fill(); } continue; }
           const a = S(s.x), k = s.plat ? .25 : .72 + Math.sin(t * 8) * .06; g.fillStyle = "#9a6be0"; g.beginPath(); g.ellipse(a, GY - T * k * .02, T * .5, T * k, 0, Math.PI, Math.PI * 2); g.fill(); if (!s.plat) for (const o of [-.17, .17]) { g.fillStyle = "#fff"; g.beginPath(); g.arc(a + o * T, GY - T * .36, T * .13, 0, 7); g.fill(); g.fillStyle = "#2b1b4d"; g.beginPath(); g.arc(a + (o + s.r * .04) * T, GY - T * .35, T * .065, 0, 7); g.fill(); } }
-        if (au > 0 && Math.floor(au * 10) % 2) return; const M = T * 1.55, hop = los ? 0 : Math.abs(Math.sin(t * 11)) * T * .08; g.save(); g.translate(X, Y(y) - hop); g.rotate(los ? -.08 : Math.sin(t * 11) * .05); g.drawImage(w.held, -M / 2, -M * .93, M, M); g.restore();
+        if (roep > 0 && D.t) kreet(g, b, h * .3, D.t); if (au > 0 && Math.floor(au * 10) % 2) return; const M = T * 1.55 * (reus > 0 ? reus < 1.5 && Math.floor(reus * 8) % 2 ? 1.3 : 1.9 : 1), hop = los ? 0 : Math.abs(Math.sin(t * 11)) * T * .08; g.save(); g.translate(X, Y(y) - hop); if (land === 4) { g.fillStyle = "#ffc928"; g.beginPath(); g.moveTo(-T * .9, -T * .15); g.lineTo(-T * (vast ? 2 : 1.3) - Math.random() * T * .3, T * .08); g.lineTo(-T * .9, T * .3); g.fill(); g.fillStyle = "#e0383e"; g.beginPath(); g.moveTo(-T * .9, -T * .3); g.lineTo(T * .7, -T * .3); g.quadraticCurveTo(T * 1.6, T * .05, T * .7, T * .42); g.lineTo(-T * .9, T * .42); g.fill(); } if (magneet > 0) { g.lineWidth = T * .05; g.strokeStyle = `rgba(255,255,255,${.4 + Math.sin(t * 9) * .3})`; g.beginPath(); g.arc(0, -T * .7, T * (1.3 + t * 2 % 1), 0, 7); g.stroke(); } g.rotate(los ? -.08 : Math.sin(t * 11) * .05); g.drawImage(w.held, -M / 2, -M * .93, M, M); g.restore();
       }
     };
+    function hoefijzer(a, c, r) { g.lineWidth = r * .75; g.strokeStyle = "#e0383e"; g.beginPath(); g.arc(a, c, r, 0, Math.PI); g.stroke(); g.beginPath(); g.moveTo(a - r, c); g.lineTo(a - r, c - r * .7); g.moveTo(a + r, c); g.lineTo(a + r, c - r * .7); g.stroke(); g.strokeStyle = "#e8ecf5"; g.beginPath(); g.moveTo(a - r, c - r * .7); g.lineTo(a - r, c - r * 1.2); g.moveTo(a + r, c - r * .7); g.lineTo(a + r, c - r * 1.2); g.stroke(); }
   },
 
   piloot(w) {
