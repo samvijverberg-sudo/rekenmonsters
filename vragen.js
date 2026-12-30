@@ -50,7 +50,7 @@ const mix = (l, ...src) => ({ l, g: () => pick(src).g() });
 const tafel = (l, ...ts) => ({ l, g() { const a = ri(1, 10), b = pick(ts); return num(`${a}x${b}`, `Tafel van ${b}`, `${a} × ${b} =`, a * b, whyKeer(a, b)); } });
 const deel = (l, ...ts) => ({ l, g() { const a = ri(1, 10), b = pick(ts); return num(`${a * b}:${b}`, `Delen door ${b}`, `${a * b} : ${b} =`, a, `Denk aan de tafel van ${b}: ${a} × ${b} = ${a * b}. Dus ${a * b} : ${b} = ${a}.`); } });
 const vriend = (l, t) => ({ l, g() { const a = ri(1, t - 1); return num(`v${t}-${a}`, `Samen ${t}`, null, t - a, `${a} en ${t - a} zijn vriendjes: samen ${t}.`, { pre: `${a} +`, post: `= ${t}` }); } });
-const dubbel = l => ({ l, g() { const a = ri(1, 10), h = ri(0, 1); return h ? num(`h${a * 2}`, "Dubbel en half", null, a, `${a} + ${a} = ${2 * a}, dus de helft is ${a}.`, { text: `Wat is de helft van ${2 * a}?` }) : num(`d${a}`, "Dubbel en half", null, 2 * a, `${a} + ${a} = ${2 * a}.`, { text: `Wat is het dubbele van ${a}?` }); } });
+const dubbel = l => ({ l, g() { const h = ri(0, 1), a = ri(1, h ? 5 : 10), app = `<div class="rijtjes">${[0, 1].map(() => `<i>${"<b>🍎</b>".repeat(a)}</i>`).join("")}</div>`; /* twee gelijke rijtjes: zo zie je dubbel en half */ return h ? num(`h${a * 2}`, "Dubbel en half", null, a, `${a} + ${a} = ${2 * a}, dus de helft is ${a}.`, { text: `Wat is de helft van ${2 * a}?`, html: app }) : num(`d${a}`, "Dubbel en half", null, 2 * a, `${a} + ${a} = ${2 * a}.`, { text: `Wat is het dubbele van ${a}?`, html: app }); } });
 const sprong = l => ({ l, g() { const s = pick([2, 5, 10]), a = ri(0, 6) * s; return num(`s${s}-${a}`, "Sprongen van 2, 5 en 10", `${a}, ${a + s}, ${a + 2 * s},`, a + 3 * s, `Er komt steeds ${s} bij: ${a + 2 * s} + ${s} = ${a + 3 * s}.`); } });
 const keerTien = (l, z = [10]) => ({ l, g() { const a = ri(2, 9), b = ri(2, 9), t = pick(z), r = a * b; return num(`${a}x${b * t}`, "Keer tientallen", `${a} × ${nl(b * t)} =`, r * t, `${a} × ${b} = ${r}. Dan nog keer ${t}: ${nl(r * t)}.`); } });
 const deelTien = l => ({ l, g() { const a = ri(2, 9), b = ri(2, 9); return num(`${a * b * 10}:${b}`, "Delen met tientallen", `${a * b * 10} : ${b} =`, a * 10, `${a * b} : ${b} = ${a}, dus ${a * b * 10} : ${b} = ${a * 10}.`); } });
@@ -141,18 +141,18 @@ const klokCat = m => m === 0 ? "Klok: hele uren" : m === 30 ? "Klok: half" : m %
 const HEEL = [0], HALF = [0, 30], KWART = [0, 15, 30, 45], KW = [15, 45], ROND = [5, 10, 50, 55], OMHALF = [20, 25, 35, 40], VIJF = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55], MIN = Array.from({ length: 60 }, (_, i) => i).filter(m => m % 5);
 const tijd = ms => ri(0, 11) * 60 + pick(ms);
 // foute antwoorden die lijken op echte vergissingen: uur ernaast, voor/over omgewisseld, wijzers omgewisseld
-function fout(t, f) {
+function fout(t, f, ms) { // ms = HEEL: groep 3 kent alleen hele uren, dus ook geen halve uren bij de foute antwoorden
   const m = t % 60, h = Math.floor(t / 60) % 12, mod = x => (x + 1440) % 720, goed = f(t), uit = [];
   const wissel = m % 5 ? t + 5 : (m / 5) % 12 * 60 + h * 5 % 60;
   const k1 = shuffle([mod(t + 60), mod(t - 60), mod(h * 60 + (60 - m) % 60), mod(t + 30), ...(m % 30 ? [mod(h * 60 + (m + 15) % 60), mod(wissel)] : [])]);
-  for (const x of [...k1, mod(t + 120), mod(t + 180), mod(t + 240)]) { const s = f(x); if (s !== goed && !uit.includes(s)) uit.push(s); if (uit.length === 3) break; }
+  for (const x of [...k1, mod(t + 120), mod(t + 180), mod(t + 240)]) { const s = f(x); if (s !== goed && !uit.includes(s) && (ms !== HEEL || x % 60 === 0)) uit.push(s); if (uit.length === 3) break; }
   return shuffle([goed, ...uit]);
 }
-const lees = (l, ms) => ({ l, g() { const t = tijd(ms); return { key: `lees${t}`, cat: klokCat(t % 60), type: "pick", text: "Hoe laat is het?", clock: t, ans: zeg(t), opts: fout(t, zeg), why: whyKlok(t) }; } });
-const zet = (l, ms) => ({ l, g() { const t = tijd(ms); let s; do s = ri(0, 11) * 60 + pick([0, 5, 25, 40]); while (s === t); return { key: `zet${t}`, cat: klokCat(t % 60), type: "set", text: `Zet de klok op ${zeg(t)}`, start: s, step: t % 5 ? 1 : 5, ans: t, why: whyKlok(t) }; } });
+const lees = (l, ms) => ({ l, g() { const t = tijd(ms); return { key: `lees${t}`, cat: klokCat(t % 60), type: "pick", text: "Hoe laat is het?", clock: t, ans: zeg(t), opts: fout(t, zeg, ms), why: whyKlok(t) }; } });
+const zet = (l, ms) => ({ l, g() { const t = tijd(ms); let s; do s = ri(0, 11) * 60 + pick(ms === HEEL ? HEEL : [0, 5, 25, 40]); while (s === t); return { key: `zet${t}`, cat: klokCat(t % 60), type: "set", text: `Zet de klok op ${zeg(t)}`, start: s, step: t % 5 ? 1 : 5, ans: t, why: whyKlok(t) }; } });
 const digitaal = (l, ms) => ({ l, g() {
   const t = tijd(ms), n = ri(0, 1), m = t % 60, h = uurNaam(Math.floor(t / 60)), why = m ? `${dig(t)} is ${m} ${m === 1 ? "minuut" : "minuten"} na ${h} uur. Dat is ${zeg(t)}.` : `${dig(t)} is precies ${h} uur.`;
-  return n ? { key: `da${t}`, cat: "Klok: digitaal", type: "pick", text: "Welke digitale tijd hoort hierbij?", clock: t, ans: dig(t), opts: fout(t, dig), why } : { key: `dz${t}`, cat: "Klok: digitaal", type: "pick", text: "Hoe zeg je deze tijd?", digi: dig(t), ans: zeg(t), opts: fout(t, zeg), why };
+  return n ? { key: `da${t}`, cat: "Klok: digitaal", type: "pick", text: "Welke digitale tijd hoort hierbij?", clock: t, ans: dig(t), opts: fout(t, dig, ms), why } : { key: `dz${t}`, cat: "Klok: digitaal", type: "pick", text: "Hoe zeg je deze tijd?", digi: dig(t), ans: zeg(t), opts: fout(t, zeg, ms), why };
 } });
 const uur24 = (l, ms) => ({ l, g() {
   const t = ri(13, 22) * 60 + pick(ms), z = `${zeg(t)} ${deelDag(t)}`, why = `Na 12 uur 's middags tel je door. ${dig24(t)} − 12 uur is ${dig(t)}: ${z}.`;
@@ -160,7 +160,7 @@ const uur24 = (l, ms) => ({ l, g() {
   const z2 = x => `${zeg(x)} ${deelDag(x)}`;
   return { key: `ub${t}`, cat: "Klok: 24 uur", type: "pick", text: "Hoe laat is het?", digi: dig24(t), ans: z, opts: shuffle([...new Set([z, z2(t - 60), z2(t + 60), z2(t - 120)])]), why };
 } });
-const later = (l, ms, ds) => ({ l, g() { const t = tijd(ms), d = pick(ds), e = (t + d) % 720, dt = d === 60 ? "1 uur" : d === 30 ? "een half uur" : d === 15 ? "een kwartier" : `${d} minuten`; return { key: `la${t}+${d}`, cat: "Klok: later en eerder", type: "pick", text: `Het is ${zeg(t)}. Hoe laat is het over ${dt}?`, clock: t, ans: zeg(e), opts: fout(e, zeg), why: d === 60 ? `Een uur later: de lange wijzer gaat helemaal rond. Het wordt ${zeg(e)}.` : `De lange wijzer gaat ${d} minuten verder, dat ${d === 5 ? "is 1 cijfer" : `zijn ${d / 5} cijfers`}. Van ${zeg(t)} naar ${zeg(e)}.` }; } });
+const later = (l, ms, ds) => ({ l, g() { const t = tijd(ms), d = pick(ds), e = (t + d) % 720, dt = d === 60 ? "1 uur" : d === 30 ? "een half uur" : d === 15 ? "een kwartier" : `${d} minuten`; return { key: `la${t}+${d}`, cat: "Klok: later en eerder", type: "pick", text: `Het is ${zeg(t)}. Hoe laat is het over ${dt}?`, clock: t, ans: zeg(e), opts: fout(e, zeg, d % 60 ? null : ms), why: d === 60 ? `Een uur later: de lange wijzer gaat helemaal rond. Het wordt ${zeg(e)}.` : `De lange wijzer gaat ${d} minuten verder, dat ${d === 5 ? "is 1 cijfer" : `zijn ${d / 5} cijfers`}. Van ${zeg(t)} naar ${zeg(e)}.` }; } });
 const duur = (l, ds) => ({ l, g() { const t = ri(8, 19) * 60 + ri(0, 11) * 5, d = pick(ds), w = pick([["De film begint", "duurt de film"], ["De training begint", "duurt de training"], ["De trein vertrekt", "duurt de reis"]]), e = t + d, vol = 60 - t % 60; return num(`du${t}-${d}`, "Klok: hoe lang duurt het", null, d, d > vol && t % 60 ? `Van ${dig24(t)} tot ${dig24(t + vol)} is ${vol} minuten. Dan nog ${d - vol} minuten tot ${dig24(e)}. Samen ${d}.` : `Van ${dig24(t)} tot ${dig24(e)} is ${d} minuten.`, { text: `${w[0]} om ${dig24(t)} en is er om ${dig24(e)} klaar. Hoeveel minuten ${w[1]}?`.replace("en is er om", w[0].includes("trein") ? "en komt om" : "en is om").replace("klaar.", w[0].includes("trein") ? "aan." : "klaar.") }); } });
 const omreken = l => ({ l, g() { const h = ri(1, 4), m = pick([5, 10, 15, 20, 30, 40, 45]); return num(`om${h}-${m}`, "Klok: uren en minuten", null, h * 60 + m, `${h} × 60 = ${h * 60}. Plus ${m} is ${h * 60 + m} minuten.`, { text: `Hoeveel minuten is ${h} uur en ${m} minuten?` }); } });
 
@@ -174,7 +174,7 @@ const R = {
   8: [mix("Kommagetallen", komma("", "+", 100), komma("", "-", 100)), breuk("Deel van", false), proc("Procenten", [5, 15, 20, 30, 40, 60, 75, 80]), volgorde("Welke som eerst?"), kommaKeer("Keer kommagetal"), korting("Korting"), keerGroot("Grote keersom", 12, 49, 11, 25), snelheid("Snelheid"), nullen("Schuiven met nullen"), deelGroot("Grote deelsom", 101, 299), mix("Procenten en korting", proc("", [15, 35, 45, 60]), korting("")), mix("Alles door elkaar", volgorde(""), kommaKeer(""), breuk("", false), korting(""))]
 };
 const K = {
-  3: [lees("Hele uren", HEEL), zet("Zet de hele uren", HEEL), lees("Hele en halve uren", HALF), zet("Zet hele en halve", HALF), lees("Halve uren", [30]), later("Eén uur later", HEEL, [60]), digitaal("Digitaal, hele uren", HEEL), mix("Klok door elkaar", lees("", HALF), zet("", HALF))],
+  3: [lees("Hele uren", HEEL), zet("Zet de hele uren", HEEL), mix("Lezen en zetten", lees("", HEEL), zet("", HEEL)), digitaal("Digitaal, hele uren", HEEL), mix("Wijzers en cijfers", lees("", HEEL), digitaal("", HEEL)), later("Eén uur later", HEEL, [60]), mix("Eén uur later zetten", zet("", HEEL), later("", HEEL, [60])), mix("Klok door elkaar", lees("", HEEL), zet("", HEEL), digitaal("", HEEL), later("", HEEL, [60]))],
   4: [lees("Hele en halve uren", HALF), zet("Zet hele en halve", HALF), digitaal("Digitaal, heel en half", HALF), lees("Kwart over en voor", KW), zet("Zet de kwartieren", KW), later("Half uur later", HALF, [30, 60]), digitaal("Digitale kwartieren", KWART), mix("Klok door elkaar", lees("", KWART), zet("", KWART), digitaal("", KWART))],
   5: [lees("Heel, half, kwart", KWART), digitaal("Digitaal, kwartieren", KWART), lees("5 en 10 voor of over", ROND), zet("Zet 5 en 10", ROND), lees("Voor en over half", OMHALF), zet("Zet voor en over half", OMHALF), digitaal("Digitale klok", VIJF), mix("Hoe laat is het straks?", later("", KWART, [15, 30, 60]), later("", [0, 10, 20], [5, 10, 20]), lees("", VIJF))],
   6: [mix("Vijf minuten", lees("", VIJF), zet("", VIJF)), digitaal("Digitale klok", VIJF), uur24("24 uur", KWART), later("Straks", VIJF, [10, 15, 20, 30]), lees("Precies op de minuut", MIN), zet("Zet op de minuut", MIN), uur24("24 uur, lastig", VIJF), duur("Hoe lang duurt het?", [15, 20, 25, 30, 45, 60])],
@@ -182,6 +182,8 @@ const K = {
   8: [mix("Klok opfrissen", lees("", MIN), zet("", MIN)), uur24("24 uur", VIJF), duur("Hoe lang duurt het?", [35, 55, 65, 85]), omreken("Uren en minuten"), later("Straks", VIJF, [25, 35, 45, 55]), uur24("24 uur, lastig", OMHALF), duur("Lange tijden", [95, 105, 125, 140, 155]), mix("Klok door elkaar", duur("", [75, 95, 115]), omreken(""), uur24("", VIJF))]
 };
 // Per wereld 6 levels: vier onderdelen, dan een schat (alles tot nu toe door elkaar), dan de baas.
+// Verder rekenen voor wie nog in groep 3 zit: grotere getallen, maar nog geen keersommen.
+const R3PLUS = [mix("Plus en min tot 20", plus("", 20, { b: 10 }), min("", 20, { b: 10 })), sprong("Sprongen"), plus("Plus tot 50", 50, { b: 9, lo: 21 }), min("Min tot 50", 50, { b: 9, lo: 21 }), mix("Tientallen", plus("", 100, { step: 10 }), min("", 100, { step: 10 })), vriend("Samen 20", 20), plus("Plus tot 100", 100, { b: 9, lo: 21 }), min("Min tot 100", 100, { b: 9, lo: 21 })];
 function vakLevels(bron) {
   const uit = [];
   for (let w = 0; w * 4 < bron.length; w++) {
@@ -204,6 +206,11 @@ function dagMix(src, n, stats) { // n opgaven door elkaar: eerst wat vandaag ter
   while (uit.length < n) uit.push(pick(src).g());
   const rij = []; let rest = shuffle(uit); while (rest.length) { const v = rij.length ? rij[rij.length - 1].cat : "", tel = c => rest.filter(q => q.cat === c).length, k = rest.filter(q => q.cat !== v).sort((a, b) => tel(b.cat) - tel(a.cat))[0] || rest[0]; rij.push(k); rest = rest.filter(q => q !== k); }
   return rij;
+}
+// Opbouw binnen een level: eerst de kleine getallen, dan de grotere. Een beetje toeval houdt het afwisselend.
+function opbouw(rij) {
+  const w = new Map(rij.map(q => [q, Math.max(0, ...(`${q.sum || q.text || ""} ${q.type === "num" ? q.ans : ""}`.replace(/\./g, "").match(/\d+/g) || []).map(Number)) * (.85 + Math.random() * .3)]));
+  const uit = rij.filter(q => !q.extra).sort((a, b) => w.get(a) - w.get(b)); rij.forEach((q, i) => { if (q.extra) uit.splice(i, 0, q); }); return uit;
 }
 // Kies n vragen; wat eerder fout ging komt vaker terug.
 function kies(src, n, stats) {
