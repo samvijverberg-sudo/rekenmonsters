@@ -26,3 +26,28 @@ function kiesDoel(k) {
   }).filter(Boolean).sort((a, b) => a.p - b.p);
   return rij.length ? rij[0].d.id : null;
 }
+
+// Startopdracht: tien vragen die meebewegen met wat een kind laat zien. Daarna weten we in welke groep en bij welke wereld het begint.
+const STARTN = 10, RASTER = Array.from({ length: 65 }, (_, i) => 2.5 + i / 10), STARTP = {};
+function startPool(vak) { // alle onderdelen van groep 3 tot en met 8 met hun moeilijkheid; geen lange teksten
+  if (!STARTP[vak]) { STARTP[vak] = []; for (let g = 3; g < 9; g++) { const lv = vakVan(vak).lv(g); lv.forEach((l, i) => { if (!l.boss && !l.mix && !l.src[0].tekst) STARTP[vak].push({ s: l.src[0], m: levelMoeite(g, i, lv.length) }); }); } }
+  return STARTP[vak];
+}
+const startNieuw = (vak, g) => ({ vak, g, kans: RASTER.map(t => Math.exp(-Math.pow((t - g + .3) / 1.1, 2) / 2)), nr: 0, op: [], cat: "" });
+const startSchat = s => { const som = s.kans.reduce((a, x) => a + x, 0); return RASTER.reduce((a, t, i) => a + t * s.kans[i], 0) / som; };
+function startVraag(s) { // de eerste vraag is makkelijk; daarna iets waar het kind ongeveer 7 van de 10 keer goed op antwoordt
+  const doel = startSchat(s) + (s.nr ? .3 : -.7), rij = startPool(s.vak).filter(x => !s.op.includes(x.s)).sort((a, b) => Math.abs(a.m - doel) - Math.abs(b.m - doel)).slice(0, 5);
+  let x, q, i = 0; do { x = pick(rij); q = x.s.g(); } while (q.cat === s.cat && ++i < 12);
+  s.nu = { m: x.m, gok: q.type === "pick" ? 1 / q.opts.length : 0 }; s.op.push(x.s); s.cat = q.cat; s.nr++; return q;
+}
+function startBij(s, goed) { const { m, gok } = s.nu; s.kans = s.kans.map((k, i) => { const p = gok + (1 - gok) * KANS(RASTER[i], m); return k * (goed ? p : 1 - p); }); }
+function startKlaar(k, s) { // groep en eerste wereld kiezen, liever iets te makkelijk dan te moeilijk
+  const t = startSchat(s), g = Math.max(3, Math.min(8, Math.round(t - .1))), n = vakVan(s.vak).lv(g).length; let w = 0;
+  while ((w + 1) * 6 < n && levelMoeite(g, (w + 1) * 6, n) <= t - .25) w++;
+  k[s.vak] = g; (k.over || (k.over = {}))[s.vak.toUpperCase() + g] = w * 6; (k.st || (k.st = {}))[s.vak] = 1;
+  (k.sch || (k.sch = {}))[s.vak] = { t: Math.round(Math.max(2.5, Math.min(8.9, t)) * 1000) / 1000, n: 15, g };
+}
+function startNodig(k, vak) { // 0 = een ouder vraagt erom; anders alleen zolang er nog geen level van dit vak gehaald is
+  const st = (k.st || {})[vak]; if (st === 0) return true;
+  return !st && (k.inst || {}).auto !== 0 && ![3, 4, 5, 6, 7, 8].some(g => Object.keys(k.maps[vak.toUpperCase() + g] || {}).length);
+}
