@@ -41,18 +41,25 @@ h1,h2,p{margin:0}h1{font-size:max(32px,min(6vw,50px));line-height:1.05;font-weig
 body{background:#f6f2fd}
 .pg{padding-top:calc(var(--st) + 24px)}
 .pg>*{max-width:760px}
-details{background:#fff;border-radius:22px;padding:16px 18px;margin-bottom:16px}
-summary{display:flex;align-items:center;gap:14px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
-summary svg{width:76px;height:76px;flex:none}summary h2{margin:0}summary small{display:block;font-size:14px;color:var(--mut)}
-.log b{white-space:nowrap}
-details .box{background:var(--soft);padding:12px 14px}details p{margin-top:10px}
-.code{font-size:40px;letter-spacing:.1em;font-weight:800;text-align:center;-webkit-user-select:text;user-select:text}
-.bar{grid-template-columns:minmax(0,9.5em) 1fr 3.6em}
+.pg{padding:calc(var(--st) + 14px) 12px calc(var(--sb) + 30px)}.pg h1{font-size:26px;margin:0 4px 10px}.pg>*{max-width:520px}
+.kd,.dl{background:#fff;border-radius:20px;padding:12px 14px;margin-bottom:12px}
+.kk{display:flex;align-items:center}.kk svg{width:46px;height:46px;flex:none;margin-right:10px}.kk h2{margin:0;font-size:20px}.kk small{display:block;font-size:14px;color:var(--mut)}
+.vs{display:flex;margin:10px -4px 0}.vk{flex:1;text-align:center;padding:0 2px}.vk strong{display:block;font-size:13px;margin-top:4px;white-space:nowrap}.vk small{display:block;font-size:12px;line-height:1.2;color:var(--mut)}.vk .stil{color:var(--no);font-weight:800}
+.rg{position:relative;width:62px;height:62px;margin:0 auto}.rg svg{width:100%;height:100%;display:block}.rg b{position:absolute;left:0;right:0;top:0;line-height:62px;font-size:15px;font-weight:800}.rg i{position:absolute;right:-9px;top:-5px;background:var(--sun);border:2px solid #fff;border-radius:12px;padding:0 6px;font-size:13px;font-style:normal;font-weight:800}
+.vd{margin-top:12px;font-size:13px}.vd>b{font-weight:800}.st{display:flex;height:12px;margin:5px 0}.st i{min-width:4px}.st i+i{margin-left:2px}.st i:first-child{border-radius:4px 0 0 4px}.st i:last-child{border-radius:0 4px 4px 0}.st i:only-child{border-radius:4px}.lg{display:flex;flex-wrap:wrap}.lg span{margin-right:12px;white-space:nowrap}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.kl{font-size:14px;font-weight:500;line-height:1.4;color:#43345f;margin-top:8px!important}.kl .ic{width:20px;height:20px;vertical-align:-5px;margin-right:6px}.kd>.kl .ic+*{margin:0}.pg>.kl{margin-left:auto;padding:0 6px 8px}
+.adv{display:flex;align-items:center;justify-content:space-between;margin-top:10px;background:#fff2c4;border-radius:14px;padding:8px 8px 10px 12px;font-size:14px}.adv .b{font-size:14px;padding:4px 12px;margin-left:10px;min-height:44px;flex:none}
+details{margin-top:8px}.dl{margin-top:0}summary{cursor:pointer;font-size:15px;font-weight:800;color:#5a35b0;padding:8px 0;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:" ▾"}details[open]>summary:after{content:" ▴"}.kd>details{margin-bottom:-6px}
+h3{margin:14px 0 4px;font-size:15px}.kz{display:flex;flex-wrap:wrap;margin:6px -3px 0}.kz button{margin:3px;min-height:44px;padding:4px 12px;border-radius:12px;background:var(--soft);font-size:14px;font-weight:800}.kz .on{background:var(--ink);color:#fff}
+.log{font-size:14px;padding:6px 0}.log b{white-space:nowrap}.rap h2{font-size:14px;margin:10px 0 2px}.rap .box{padding:0;margin:0}.rap .bar{grid-template-columns:minmax(0,10em) 1fr 3.2em;font-size:13px;padding:2px 0}.rap .bar div{height:8px}.rap .txtp{font-size:13px}
+.code{font-size:34px;letter-spacing:.1em;font-weight:800;text-align:center;margin:8px 0;-webkit-user-select:text;user-select:text}.qr{display:block;width:240px;max-width:100%;margin:10px auto}.tip{background:#fff2c4;border-radius:14px;padding:10px 14px;font-size:14px;margin-bottom:12px}.ln{background:none;padding:6px 0;color:#5a35b0;font-weight:800;text-decoration:underline}.dl .row{margin-top:10px}.wis{background:var(--soft);box-shadow:0 5px 0 #cfc5e2;color:var(--no)}ol.txtp{margin:14px 0}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script src="../monsters.js"></script>
+<script src="../iconen.js"></script>
+<script src="../qr.js"></script>
 <script src="../voortgang.js"></script>
 <script src="meekijken.js"></script>
 </body>
