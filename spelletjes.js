@@ -631,7 +631,7 @@ function startSpel(id, el, o) {
       feest -= dt; rest += dt; s.teken(); g.fillStyle = "rgba(43,27,77,.45)"; g.fillRect(0, 0, b, h); kreet(g, b, h * .45, `Niveau ${N.nu}!`);
       g.font = `800 ${Math.min(30, b / 17)}px ui-rounded,"Arial Rounded MT Bold",sans-serif`; g.fillStyle = "#fff"; g.fillText(nieuwsVan(id, N.nu), b / 2, h * .45 + 54); return requestAnimationFrame(frame);
     }
-    s.stap(dt); if (erbij && !(s.bezig && s.bezig())) { erbij = 0; N.nu++; N.p = 0; w.n = N.nu; feest = 1.8; balk(); o.toon([[523, 0, .12], [659, .12, .12], [784, .24, .12], [1047, .36, .3]]); }
+    s.stap(dt); if (erbij && !(s.bezig && s.bezig())) { erbij = 0; N.nu++; N.p = 0; w.n = N.nu; feest = 3.4; balk(); o.toon([[523, 0, .12], [659, .12, .12], [784, .24, .12], [1047, .36, .3]]); setTimeout(() => { if (!uit) o.nieuw(nieuwsVan(id, N.nu)); }, 650); }
     if (rest <= 0 && !(rest > -5 && s.bezig && s.bezig())) return eind(); // een bal die rolt mag nog uitrollen
     try { if (held.complete && held.naturalWidth) s.teken(); } catch (e) { if (e.name !== "InvalidStateError") throw e; } // plaatje nog niet klaar
     const sec = Math.max(0, Math.ceil(rest)); if (sec !== vol) { vol = sec; o.tik(sec); }
