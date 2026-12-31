@@ -4,9 +4,9 @@ Object.assign(SPEL, {
   rol(w) {
     // De baan is een rij punten in 3D, steeds 1 stap uit elkaar. u is hoe ver de bal van het midden ligt, s hoe ver hij is.
     const { b, h, g } = w, m = Math.min(b, h), F = m * (b > h ? .95 : .82), HOR = h * .3, ZW = 15, R = .62, P = [], EER = 2.1;
-    let kop = 0, px = 0, py = 0, pz = 0, vorigK = 0, eerst = 0, s = 6, u = 0, du = 0, y = 0, vy = 0, v = 6, los = false, val = 0, au = 0, t = 0, vast = null, rol = 0, gas = 0, gelijk = 0, munten = 0, blij = [], roep = null, zwak = false, dtg = .016, magneet = 0, th = 0, land = 0;
+    let kop = 0, px = 0, py = 0, pz = 0, vorigK = 0, eerst = 0, s = 6, u = 0, du = 0, y = 0, vy = 0, v = 6, los = false, val = 0, au = 0, t = 0, vast = null, rol = 0, gas = 0, gelijk = 0, munten = 0, blij = [], roep = null, zwak = false, dtg = .016, magneet = 0, th = (w.lv - 1) % 5, land = th; const EIND = Math.round((8.6 + w.n * .45) * w.duur);
     // Bij elke poort begint een nieuwe wereld. l = lucht (vier kleuren), p = plank licht/donker, r = rand, z = zijkant, n = nerf, h = hek
-    const volgende = reis([1, 2, 3, 4]), LAND = [
+    const LAND = [
       { l: ["#1c9fe0", "#8bdcf8", "#d9f5ff", "#a7dcf4"], p: ["#eeb878", "#e8ae6b"], r: "#b9793c", z: ["#1c6f9f", "#2380b3", "#17608b"], n: "150,92,40", h: ["#ffc928", "#3a2d55"], st: "120,186,222" },
       { t: "Nacht!", l: ["#0d0a35", "#2c2272", "#5a3f9e", "#2a1f63"], p: ["#3c3f8f", "#343781"], r: "#4dffd2", z: ["#1f1d55", "#292668", "#17154a"], n: "120,255,220", h: ["#ff5fd2", "#4dffd2"], st: "90,70,170" },
       { t: "Snoepland!", l: ["#ff9ecb", "#ffc9e2", "#fff1d6", "#ffd6ea"], p: ["#fff4f8", "#ffd3e6"], r: "#ff6fa8", z: ["#c94f8f", "#dd62a2", "#b0407b"], n: "255,120,170", h: ["#ffffff", "#ff4f7f"], st: "255,150,200" },
@@ -16,8 +16,8 @@ Object.assign(SPEL, {
     const rij = (n, o, d) => { for (let i = 0; i < n; i++) punt(Object.assign({ k: 0, hel: -.05 }, typeof o === "function" ? o(i) : o, { d: d ? d(i) || [] : [] })); };
     const munt = q => ({ s: "m", u: q });
     const soorten = reis(["bocht", "slinger", "schans", "kegels", "snel", "spring", w.n > 2 ? "paal" : "slinger", "smal"]); // elk soort stuk komt voor voordat er een terugkomt
-    let nr = 0; const stuk = () => {
-      nr++; const z = Math.random() < .5 ? -1 : 1, open = w.n > 4 && nr % 3 === 0 ? 0 : 1, kz = nr % 4 === 0 ? "poort" : nr < 2 ? "bocht" : soorten();
+    let nr = 0, kwijt = false; const stuk = () => {
+      nr++; const z = Math.random() < .5 ? -1 : 1, open = w.n > 4 && nr % 3 === 0 ? 0 : 1, kz = nr % 4 === 0 ? "bel" : nr < 2 ? "bocht" : soorten();
       if (kz === "bocht") rij(24, i => ({ k: z * .085 * Math.sin(Math.PI * (i + 1) / 25), rail: open }), i => i % 2 && i > 3 && i < 20 ? [munt(z * .9)] : 0);
       else if (kz === "slinger") rij(38, i => ({ k: .12 * z * Math.sin(i / 38 * Math.PI * 4), rail: open }), i => i % 3 === 1 ? [munt(-z * Math.sin(i / 38 * Math.PI * 4) * 1.2)] : 0);
       else if (kz === "schans") { rij(5, { hel: 0 }); rij(5, i => ({ hel: .16 + i * .07, rail: 0, sch: 1 })); rij(5, i => ({ hel: -.2, gat: 1, rail: 0 }), i => [{ s: "m", u: 0, hoog: 1.6 }]); rij(10, { hel: -.12, w: 2.7 }); }
@@ -26,21 +26,21 @@ Object.assign(SPEL, {
       else if (kz === "smal") { rij(4, i => ({ w: EER - i * .22, rail: 0 })); rij(14, i => ({ k: .05 * Math.sin(i * .7) * z, w: 1.25, rail: 0 }), i => i % 2 ? [munt(0)] : 0); rij(4, i => ({ w: 1.25 + i * .22, rail: 0 })); }
       else if (kz === "kegels") rij(20, { hel: -.08 }, i => i > 6 && i < 11 ? Array.from({ length: i - 6 }, (_, j) => ({ s: "k", u: (j - (i - 7) / 2) * .85 })) : i === 16 ? [munt(-1), munt(1)] : 0);
       else if (kz === "spring") rij(24, { hel: -.03, w: 2.5 }, i => { if (i === 4) return [{ s: "v", u: 0 }]; const q = (i - 4.5) / 12; return q > .05 && q < 1 ? [{ s: "m", u: 0, hoog: 14.4 * q * (1 - q) }] : 0; });
-      else { rij(6, {}); th = volgende(); rij(6, {}, i => i === 0 ? [{ s: "f", u: 0 }] : i === 5 ? [{ s: "b", u: 0 }] : 0); }
+      else { rij(8, {}, i => i === 5 ? [{ s: "b", u: 0 }] : 0); }
       rij(5, {}); };
-    rij(18, { hel: 0 }); const vul = () => { while (P.length < s - eerst + 90) stuk(); while (s - eerst > 14) { P.shift(); eerst++; } };
+    rij(18, { hel: 0 }); while (P.length < EIND - 12) stuk(); rij(14, {}); const FIN = P.length - 1; P[FIN].d.push({ s: "f", u: 0 }); rij(100, {}); const vul = () => { while (s - eerst > 14) { P.shift(); eerst++; } };
     vul(); const bij = q => { const i = Math.max(0, Math.min(P.length - 2, Math.floor(q - eerst))), f = Math.max(0, Math.min(1, q - eerst - i)), a = P[i], c = P[i + 1], M = (x, z) => x + (z - x) * f; return { x: M(a.x, c.x), y: M(a.y, c.y), z: M(a.z, c.z), kop: M(a.kop, c.kop), w: M(a.w, c.w), gat: a.gat, rail: a.rail, kr: a.kr, hel: c.y - a.y }; };
     let cam = bij(s); y = cam.y;
-    const terugzet = () => { let i = Math.floor(s - eerst); while (P[i] && (P[i].gat || P[i].sch || !P[i].rail || P[i + 1] && P[i + 1].gat)) { i++; if (i > P.length - 6) stuk(); } s = i + eerst + .5; u = du = 0; vast = null; y = bij(s).y + 2; vy = 0; v = 5; los = true; val = 0; au = 1.6; w.scoor(-2); };
+    const terugzet = () => { let i = Math.floor(s - eerst); while (P[i] && (P[i].gat || P[i].sch || !P[i].rail || P[i + 1] && P[i + 1].gat)) { i++; } s = i + eerst + .5; u = du = 0; vast = null; y = bij(s).y + 2; vy = 0; v = 5; los = true; val = 0; au = 2; };
     const wolk2 = Array.from({ length: 9 }, (_, i) => [i * 1.9, .02 + i * .37 % .5, .5 + i * .23 % .7]), toren = Array.from({ length: 22 }, (_, i) => [i * .92 + i % 3 * .16, .1 + i * .29 % .22, .05 + i * .17 % .07]);
     return {
-      get land() { return land; }, get val() { return val; }, zet(a) { du = a; }, get volgt() { const i = Math.floor(s - eerst) + 3; for (let j = i; j < i + 4; j++) { const d = P[j] && P[j].d.find(q => !q.weg && q.s !== "p"); if (d) return d.u; } return 0; }, // voor de test
+      ver: () => s / FIN, get land() { return land; }, get val() { return val; }, zet(a) { du = a; }, get volgt() { const i = Math.floor(s - eerst) + 3; for (let j = i; j < i + 4; j++) { const d = P[j] && P[j].d.find(q => !q.weg && q.s !== "p"); if (d) return d.u; } return 0; }, // voor de test
       neer(a) { vast = [a, du]; }, beweeg(a) { if (vast) du = Math.max(-3.4, Math.min(3.4, vast[1] + (a - vast[0]) / m * 7.5)); }, op() { vast = null; },
       stap(dt) {
         t += dt; dtg += (dt - dtg) * .03; if (dtg > .027 && t > 1.5) zwak = true; au -= dt; gas = Math.max(0, gas - dt); magneet -= dt; vul(); const wil = (7.4 + w.n * .45 + Math.min(3, t * .05)) * (gas ? 1.55 : 1); v += (wil - v) * Math.min(1, dt * 1.8);
         const o = bij(s), hel0 = o.hel; if (!val) { s += v * dt; rol += v * dt / R; } const c = bij(s), dr = -c.kr * v * (los ? 0 : 1.15) * dt; du += dr; if (vast) vast[1] += dr; u += (du - u) * Math.min(1, dt * 11);
         const rand = c.w - .3; if (c.rail && !los && Math.abs(u) > rand) { const z = Math.sign(u); u = z * rand; if (Math.abs(du) > rand + .5) du = z * (rand + .5); if (gelijk <= 0) { gelijk = .35; w.toon([[190, 0, .05]], "square"); } } gelijk -= dt;
-        if (val) { val += dt; vy -= ZW * dt; y += vy * dt; if (val > 1) terugzet(); }
+        if (val) { if (!kwijt) { kwijt = true; w.au(); } val += dt; vy -= ZW * dt; y += vy * dt; if (val > 1) { kwijt = false; terugzet(); } }
         else if (los) { vy -= ZW * dt; y += vy * dt; if (!c.gat && y <= c.y && y > c.y - 1.1 && Math.abs(u) < c.w + .25) { los = false; y = c.y; if (vy < -4) w.toon([[120, 0, .08]]); vy = 0; } else if (y < c.y - 1.2) { val = .01; w.toon([[400, 0, .12], [250, .12, .15], [130, .26, .3]], "sine"); } }
         else if (c.gat) { los = true; vy = Math.max(4.6, hel0 * v * 1.05); w.toon([[330, 0, .08], [500, .07, .1], [700, .15, .12]]); }
         else { y = c.y; if (!c.rail && Math.abs(u) > c.w + .12) { val = .01; vy = 0; w.toon([[400, 0, .12], [250, .12, .15], [130, .26, .3]], "sine"); } }
@@ -50,8 +50,8 @@ Object.assign(SPEL, {
           else if (d.s === "k" && !los && a < .95) { d.weg = .01; d.kant = uu < u ? -1 : 1; w.scoor(1); w.toon([[500 + Math.random() * 300, 0, .06]], "square"); }
           else if (d.s === "v" && !los && Math.abs(i + eerst - s) < .9 && Math.abs(u) < 1.6) { d.weg = .01; vy = ZW * 6 / v; vy = Math.min(9.5, Math.max(6, vy)); los = true; y += .1; w.toon([[300, 0, .08], [600, .07, .1], [900, .15, .14]]); }
           else if (d.s === "b" && a < 1.3) { d.weg = 1; magneet = 9; w.toon([[523, 0, .08], [784, .08, .08], [1175, .16, .2]]); }
-          else if (d.s === "f" && Math.abs(i + eerst - s) < .8) { d.weg = 1; land = P[i].th; w.scoor(5); roep = [1.6, LAND[land].t]; w.toon([[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .25]]); }
-          else if (d.s === "p" && a < .95 && au <= 0 && !los) { au = 1.2; v = -4.5; gas = 0; w.scoor(-1); w.toon([[150, 0, .2]], "sawtooth"); } }
+          else if (d.s === "f" && Math.abs(i + eerst - s) < .8) { d.weg = 1; w.klaar(); }
+          else if (d.s === "p" && a < .95 && au <= 0 && !los) { au = 2; v = -4.5; gas = 0; w.au(); w.toon([[150, 0, .2]], "sawtooth"); } }
         blij = blij.filter(q => (q.t += dt) < .5); if (roep) { roep[0] -= dt; if (roep[0] <= 0) roep = null; }
         const kijk = bij(s + 2.2), n = Math.min(1, dt * 5); cam.kop += (kijk.kop - cam.kop) * n; const cy = val ? cam.y : c.y; cam.y += (cy - cam.y) * Math.min(1, dt * (val ? 0 : 7));
       },
@@ -115,7 +115,7 @@ Object.assign(SPEL, {
     const GROND = [["#9bd672", "#8fcc66"], ["#f3dfa6", "#ecd596"], ["#eaf5fd", "#dcecf8"], ["#ffd3e6", "#ffc4dc"]], waar = (x, y) => (x < 0 ? 0 : 1) + (y < 0 ? 0 : 2);
     const dik = q => 17 + Math.min(34, Math.sqrt(q.p) * 3.1), lang = q => Math.round(6 + Math.min(26, Math.sqrt(q.p) * 2.1));
     const maak = (x, y, p, i) => { const q = { x, y, p, a: Math.random() * 6.3, i, spoor: [], kl: KL[i % KL.length], k: 3 + (i * 7) % 40 % 36, t: Math.random() * 3 }; for (let j = 0; j < 260; j++) q.spoor.push([x - Math.cos(q.a) * j * 5, y - Math.sin(q.a) * j * 5]); return q; };
-    const ik = maak(0, 0, 5, 1), S = []; ik.kl = ["#8be8a0", "#1c9a50"]; let nr = 0;
+    const DOEL = Math.min(1500, 150 + w.lv * 50), ik = maak(0, 0, 5, 1), S = []; ik.kl = ["#8be8a0", "#1c9a50"]; let nr = 0;
     const plek = () => { let x, y, i = 0; do { x = (Math.random() - .5) * VELD * 1.8; y = (Math.random() - .5) * VELD * 1.8; } while (Math.hypot(x - ik.x, y - ik.y) < 620 && ++i < 20); return [x, y]; };
     const bel = [0, 1, 2, 3, 4, 5].map(i => ({ s: ["ster", "magneet", "turbo"][i % 3], x: Math.cos(i * 1.05) * (i < 3 ? 420 : 1000), y: Math.sin(i * 1.05) * (i < 3 ? 420 : 1000) }));
     const nieuw = () => { const [x, y] = plek(), klein = S.filter(q => q.p < ik.p).length < 6, f = klein ? .25 + Math.random() * .6 : 1.25 + Math.random() * (1 + w.n * .08); let p = Math.max(1, Math.round(ik.p * f)); if (p === ik.p) p += klein && p > 1 ? -1 : 1; const q = maak(x, y, p, ++nr); q.snel = w.n > 4 && nr % 4 === 0; S.push(q); };
@@ -127,9 +127,9 @@ Object.assign(SPEL, {
       neer(a, c) { vinger0 = [a, c]; }, op() { vinger0 = null; },
       beweeg(a, c) { if (!vinger0) return; const dx = a - vinger0[0], dy = c - vinger0[1], l = Math.hypot(dx, dy); if (l > 14) { wil = Math.atan2(dy, dx); if (l > 60) { vinger0[0] = a - dx / l * 60; vinger0[1] = c - dy / l * 60; } } },
       get ik() { return ik; }, get S() { return S; }, bel, stip, get ster() { return ster; }, stuur(a) { wil = a; }, // voor de test
-      status: () => `Jouw getal: ${ik.p}`,
+      status: () => `Word ${DOEL}. Nu ${ik.p}`, ver: () => (ik.p - 5) / (DOEL - 5),
       stap(dt) {
-        t += dt; au -= dt; ster -= dt; magneet -= dt; turbo -= dt; hap = hap.filter(q => (q.t += dt) < .7); roep = roep.filter(q => (q.t += dt) < 1.1);
+        t += dt; if (ik.p >= DOEL) w.klaar(); au -= dt; ster -= dt; magneet -= dt; turbo -= dt; hap = hap.filter(q => (q.t += dt) < .7); roep = roep.filter(q => (q.t += dt) < 1.1);
         if (wil != null) draai(ik, wil, 6.5 * dt); if (Math.abs(ik.x) > VELD || Math.abs(ik.y) > VELD) { ik.x = Math.max(-VELD, Math.min(VELD, ik.x)); ik.y = Math.max(-VELD, Math.min(VELD, ik.y)); } loop(ik, (235 + w.n * 6) * (turbo > 0 ? 1.6 : 1), dt);
         for (const q of bel) if (Math.hypot(q.x - ik.x, q.y - ik.y) < dik(ik) + 34) { if (q.s === "ster") ster = 7; else if (q.s === "magneet") magneet = 10; else turbo = 6; roep.push({ x: q.x, y: q.y, t: 0, tx: q.s === "ster" ? "Eet iedereen!" : q.s === "turbo" ? "Turbo!" : "Magneet!" }); [q.x, q.y] = plek(); w.toon([[523, 0, .08], [784, .08, .08], [1175, .16, .2]]); }
         if (magneet > 0) for (const q of stip) { const dx = ik.x - q[0], dy = ik.y - q[1], e = Math.hypot(dx, dy); if (e < 300) { q[0] += dx / e * 480 * dt; q[1] += dy / e * 480 * dt; } }
@@ -141,8 +141,8 @@ Object.assign(SPEL, {
         }
         for (let n = S.length - 1; n >= 0; n--) { const q = S[n], rs = dik(ik) + dik(q); if (Math.hypot(q.x - ik.x, q.y - ik.y) > 900) { if (Math.hypot(q.x - ik.x, q.y - ik.y) > 2100 && !q.kroon) { S.splice(n, 1); nieuw(); } continue; }
           let raak = false; for (let i = 0; i < lang(q) && !raak; i++) { const [x, y] = i ? lid(q, i) : [q.x, q.y]; raak = Math.hypot(x - ik.x, y - ik.y) < rs * .82; }
-          if (raak && (q.p < ik.p || ster > 0)) { S.splice(n, 1); strooi(q); const er = Math.max(1, Math.ceil(Math.min(q.p, ik.p) / 2)); ik.p += er; w.scoor(q.kroon ? 10 : 3); roep.push({ x: q.x, y: q.y, t: 0, tx: q.kroon ? "Koning! +10" : `+${er}` }); w.toon([[300, 0, .06], [500, .05, .06], [760, .1, .12]], "square"); nieuw(); if (q.kroon) koning(); }
-          else if (q.p > ik.p && au <= 0 && (raak && Math.hypot(q.x - ik.x, q.y - ik.y) < rs * .95 || (() => { for (let i = 2; i < lang(ik); i++) { const [x, y] = lid(ik, i); if (Math.hypot(x - q.x, y - q.y) < rs * .7) return true; } })())) { strooi(ik); au = 2.4; ik.p = Math.max(3, Math.ceil(ik.p * .6)); w.scoor(-3); roep.push({ x: ik.x, y: ik.y, t: 0, tx: "Au!" }); w.toon([[220, 0, .12], [140, .1, .25]], "sawtooth"); }
+          if (raak && (q.p < ik.p || ster > 0)) { S.splice(n, 1); strooi(q); const er = Math.max(1, Math.ceil(Math.min(q.p, ik.p) / 2)); ik.p += er; w.scoor(q.kroon ? 10 : 3); roep.push({ x: q.x, y: q.y, t: 0, tx: q.kroon ? `Koning! +${w.pt(10)}` : `+${er}` }); w.toon([[300, 0, .06], [500, .05, .06], [760, .1, .12]], "square"); nieuw(); if (q.kroon) koning(); }
+          else if (q.p > ik.p && au <= 0 && (raak && Math.hypot(q.x - ik.x, q.y - ik.y) < rs * .95 || (() => { for (let i = 2; i < lang(ik); i++) { const [x, y] = lid(ik, i); if (Math.hypot(x - q.x, y - q.y) < rs * .7) return true; } })())) { strooi(ik); au = 2.4; ik.p = Math.max(3, Math.ceil(ik.p * .7)); w.au(); roep.push({ x: ik.x, y: ik.y, t: 0, tx: "Au!" }); w.toon([[220, 0, .12], [140, .1, .25]], "sawtooth"); }
         }
         const k = Math.min(1, dt * 6); cx += (ik.x + Math.cos(ik.a) * 70 - cx) * k; cy += (ik.y + Math.sin(ik.a) * 70 - cy) * k;
       },
@@ -184,7 +184,7 @@ Object.assign(SPEL, {
       { t: "De tuin!", l: ["#7fd0f2", "#d9f5c4"], v: ["#a5dc7c", "#98d26e"], m: ["#4aa04a", "#2f7538"], r: "#8a5a2e", d: "bloem" }, { t: "Het strand!", l: ["#38b6e0", "#bdeefa"], v: ["#f8e4ae", "#f2da9c"], m: ["#e8b661", "#b9813a"], r: "#d98b3a", d: "schelp" },
       { t: "Snoepland!", l: ["#ff9ecb", "#ffe6c9"], v: ["#ffdcea", "#ffcfe2"], m: ["#ff7fb0", "#c9427f"], r: "#ffffff", d: "snoep" }, { t: "Sneeuw!", l: ["#7fb9ea", "#e8f6ff"], v: ["#f3faff", "#e3f1fb"], m: ["#a9dcf7", "#6aa6d0"], r: "#6fa9d6", d: "vlok" },
       { t: "Nacht!", l: ["#0f0b38", "#4a3a94"], v: ["#3b3a86", "#35347b"], m: ["#8b6fe0", "#5a3fb0"], r: "#c9a2ff", d: "ster" }, { t: "Onder water!", l: ["#0b5c9a", "#2fb6d8"], v: ["#4fc0dc", "#45b4d2"], m: ["#ff8f7a", "#c9523f"], r: "#ffe2a0", d: "bel" }];
-    let veld = 0, feest = [], poort = [], roep = 0, staart = null, op = [], vonk = [], plus = [], grond = null, hapt = 0;
+    const DOEL = 8 + Math.min(7, w.lv); let veld = w.lv - 1, feest = [], poort = [], roep = 0, staart = null, op = [], vonk = [], plus = [], grond = null, hapt = 0;
     let S, r, vol, tijd = 0, eten, kever = null, hapjes = 0, au = 0, van = null, geveegd = false, wacht = 0, t = 0;
     const muur = [], isMuur = (x, y) => muur.some(q => q[0] === x && q[1] === y), vrij = () => { let p, i = 0; do p = [Math.floor(Math.random() * N), Math.floor(Math.random() * M)]; while ((S.some(q => q[0] === p[0] && q[1] === p[1]) || isMuur(...p) || eten && eten[0] === p[0] && eten[1] === p[1] || poort.some(q => q[0] === p[0] && q[1] === p[1]) || feest.some(q => q[0] === p[0] && q[1] === p[1])) && ++i < 200); return p; };
     const bouw = () => { // elk veld heeft een andere kleur, en andere muurtjes of een poort
@@ -200,7 +200,7 @@ Object.assign(SPEL, {
     const weg = (x, y, s, n) => { op.push({ x, y, s, t: 0 }); plus.push({ x, y, t: 0, n }); hapt = .35; for (let i = 0; i < 9; i++) vonk.push({ x: x + .5, y: y + .5, a: Math.cos(i * .7) * (2 + Math.random() * 3), b: Math.sin(i * .7) * (2 + Math.random() * 3), t: 0, kl: ["#ffc928", "#fff", "#ff7a70"][i % 3] }); }; /* opgegeten: blijft nog even liggen tot het hoofd er is */ begin(); bouw(); eten = vrij();
     const stuur = d => { const l = vol.length ? vol[vol.length - 1] : r; if (d[0] === -l[0] && d[1] === -l[1] || d[0] === l[0] && d[1] === l[1] || vol.length > 2) return; vol.push(d); };
     return {
-      get veld() { return veld; }, get kop() { return S[0]; }, get lijf() { return S; }, get eten() { return eten; }, get poort() { return poort; }, isMuur, stuur, N, M, get r() { return r; }, // voor de test
+      get veld() { return veld; }, get kop() { return S[0]; }, get lijf() { return S; }, get eten() { return eten; }, get poort() { return poort; }, isMuur, stuur, ver: () => hapjes / DOEL, status: () => `Hapje ${Math.min(DOEL, hapjes + 1)} van ${DOEL}`, N, M, get r() { return r; }, // voor de test
       neer(x, y) { van = [x, y]; geveegd = false; },
       beweeg(x, y) { if (!van) return; const dx = x - van[0], dy = y - van[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 26) return; stuur(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); van = [x, y]; geveegd = true; },
       op(x, y) { if (van && !geveegd) { const kx = X0 + (S[0][0] + .5) * c, ky = Y0 + (S[0][1] + .5) * c; stuur(r[0] ? [0, y > ky ? 1 : -1] : [x > kx ? 1 : -1, 0]); } van = null; }, // alleen tikken mag ook: hij draait naar je vinger
@@ -209,10 +209,10 @@ Object.assign(SPEL, {
         tijd += dt * (4.6 + w.n * .75); if (tijd < 1) return; tijd = Math.min(.5, tijd - 1); if (vol.length) r = vol.shift(); let x = S[0][0] + r[0], y = S[0][1] + r[1]; const uit = x < 0 || y < 0 || x >= N || y >= M;
         if (uit && w.n < 5) { x = (x + N) % N; y = (y + M) % M; }
         const po = poort.findIndex(q => q[0] === x && q[1] === y); if (po >= 0) { [x, y] = poort[1 - po]; w.toon([[400, 0, .08], [800, .06, .12]], "sine"); }
-        if (uit && w.n > 4 || isMuur(x, y) || S.some((q, i) => i < S.length - 1 && q[0] === x && q[1] === y)) { w.scoor(-3); w.toon([[196, 0, .12], [147, .12, .12], [98, .24, .25]], "square"); au = 1.4; kever = null; for (const q of S) for (let i = 0; i < 2; i++) vonk.push({ x: q[0] + .5, y: q[1] + .5, a: (Math.random() - .5) * 7, b: (Math.random() - .5) * 7, t: 0, kl: i ? "#8be8a0" : "#1c9a50" }); begin(); bouw(); eten = vrij(); return; }
-        S.unshift([x, y]); staart = null; const korter = () => { staart = S.pop(); }; if (x === eten[0] && y === eten[1]) { w.scoor(1); weg(x, y, hapjes % 7, "+1"); hapjes++; w.toon([[988, 0, .05], [1319, .05, .07]], "square"); if (hapjes % 7 === 0) { veld++; kever = null; roep = 1.4; bouw(); w.scoor(3); w.toon([[523, 0, .08], [659, .08, .08], [784, .16, .08], [1047, .24, .2]], "square"); } eten = vrij(); if (hapjes % 7 === 3) { const p = vrij(); kever = { x: p[0], y: p[1], t: 8, s: ["kever", "schaar", "feest"][Math.floor(hapjes / 7) % 3] }; } }
-        else if (feest.some(q => q[0] === x && q[1] === y)) { const tt = feest.t; feest = feest.filter(q => q[0] !== x || q[1] !== y); feest.t = tt; w.scoor(1); weg(x, y, "snoep", "+1"); korter(); w.toon([[1175, 0, .06]], "square"); }
-        else if (kever && Math.abs(kever.x - x) < 1 && kever.y === y) { const s = kever.s; kever = null; weg(x, y, s, s === "schaar" ? "+3" : s === "feest" ? "Feest!" : "+5"); if (s === "schaar") { w.scoor(3); S.length = Math.max(4, Math.ceil(S.length / 2)); } else if (s === "feest") { w.scoor(1); for (let i = 0; i < 8; i++) feest.push(vrij()); feest.t = 10; } else w.scoor(5); w.toon([[784, 0, .06], [988, .06, .06], [1319, .12, .06], [1568, .18, .12]], "square"); } else korter();
+        if (uit && w.n > 4 || isMuur(x, y) || S.some((q, i) => i < S.length - 1 && q[0] === x && q[1] === y)) { w.au(); w.toon([[196, 0, .12], [147, .12, .12], [98, .24, .25]], "square"); au = 1.4; kever = null; for (const q of S) for (let i = 0; i < 2; i++) vonk.push({ x: q[0] + .5, y: q[1] + .5, a: (Math.random() - .5) * 7, b: (Math.random() - .5) * 7, t: 0, kl: i ? "#8be8a0" : "#1c9a50" }); begin(); bouw(); eten = vrij(); return; }
+        S.unshift([x, y]); staart = null; const korter = () => { staart = S.pop(); }; if (x === eten[0] && y === eten[1]) { w.scoor(1); weg(x, y, hapjes % 7, `+${w.pt(1)}`); hapjes++; w.toon([[988, 0, .05], [1319, .05, .07]], "square"); if (hapjes >= DOEL) w.klaar(); eten = vrij(); if (hapjes % 5 === 3) { const p = vrij(); kever = { x: p[0], y: p[1], t: 8, s: ["kever", "schaar", "feest"][(w.lv + Math.floor(hapjes / 5)) % 3] }; } }
+        else if (feest.some(q => q[0] === x && q[1] === y)) { const tt = feest.t; feest = feest.filter(q => q[0] !== x || q[1] !== y); feest.t = tt; w.scoor(1); weg(x, y, "snoep", `+${w.pt(1)}`); korter(); w.toon([[1175, 0, .06]], "square"); }
+        else if (kever && Math.abs(kever.x - x) < 1 && kever.y === y) { const s = kever.s; kever = null; weg(x, y, s, s === "schaar" ? `+${w.pt(3)}` : s === "feest" ? "Feest!" : `+${w.pt(5)}`); if (s === "schaar") { w.scoor(3); S.length = Math.max(4, Math.ceil(S.length / 2)); } else if (s === "feest") { w.scoor(1); for (let i = 0; i < 8; i++) feest.push(vrij()); feest.t = 10; } else w.scoor(5); w.toon([[784, 0, .06], [988, .06, .06], [1319, .12, .06], [1568, .18, .12]], "square"); } else korter();
       },
       teken() {
         const D = VELD[veld % VELD.length], X = x => X0 + x * c, Y = y => Y0 + y * c; if (!grond) grond = schilder(D); g.drawImage(grond, 0, 0, b, h);

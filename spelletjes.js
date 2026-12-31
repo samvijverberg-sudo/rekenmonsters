@@ -1,10 +1,11 @@
 "use strict";
 // De speelhal: drie korte spelletjes op een canvas. Elk spel is een functie die {stap(dt), teken(), neer, beweeg, op} teruggeeft.
-// w = {b, h, g (tekenvlak), held (plaatje), scoor(n), klaar(), toon}
+// w = {b, h, g (tekenvlak), held (plaatje), n (moeilijkheid), lv (level), duur (seconden), scoor(n), au() (leven kwijt), klaar() (level gehaald), toon}
+// ver() geeft terug hoeveel van het level gedaan is (0 tot 1).
 const HAL = [
   { id: "vlieg", naam: "Vliegen", nodig: 1, uitleg: "Houd je vinger op het scherm om te stijgen. Laat los om te dalen. Pak sterren en ontwijk de donderwolken!", eenheid: "sterren" },
   { id: "zoek", naam: "Verstoppertje", nodig: 2, uitleg: "De monsters verstoppen zich. Vind ze allemaal! Schijn met je zaklamp op de struiken, kisten en stenen. Zie je een monster? Houd het licht er even op. Dan heb je hem!", eenheid: "gevonden" },
-  { id: "bowl", naam: "Bowlen", nodig: 3, uitleg: "Veeg met je vinger omhoog om de bal te gooien. Een strike geeft 10 extra!", eenheid: "punten" },
+  { id: "bowl", naam: "Bowlen", nodig: 3, uitleg: "Veeg met je vinger omhoog om de bal te gooien. Een strike geeft extra punten!", eenheid: "punten" },
   { id: "duik", naam: "Duikplank", nodig: 4, uitleg: "Trek je monster achteruit en laat los. De plank schiet je weg! Houd in de lucht je vinger vast om salto's te maken. Kom je in de zwemband?", eenheid: "punten" },
   { id: "snake", naam: "Snake", nodig: 5, uitleg: "Veeg omhoog, omlaag, naar links of naar rechts. Eet de hapjes en word steeds langer. Bots niet tegen jezelf!", eenheid: "punten" },
   { id: "baan", naam: "Achtbaan", nodig: 6, uitleg: "Tik om te springen. Pak sterren, spring over de gaten en houd je vast in de looping!", eenheid: "sterren" },
@@ -13,15 +14,22 @@ const HAL = [
   { id: "slang", naam: "Slangenstrijd", nodig: 9, uitleg: "Sleep om je slang te sturen. Eet slangen met een kleiner getal, dan groei je. Blijf weg van slangen met een groter getal!", eenheid: "punten" },
   { id: "piloot", naam: "Piloot", nodig: 11, uitleg: "Sleep met je vinger om het vliegtuig te sturen. Vlieg door de ringen en ontwijk de luchtballonnen!", eenheid: "ringen" }
 ];
-// Niveau 1 tot en met 10 per spel (w.n). Hoger is sneller en krapper, en bij sommige niveaus komt er iets nieuws bij.
+// Moeilijkheid 1 tot en met 10 (w.n). Hoger is sneller en krapper, en bij 3 en 5 komt er iets nieuws bij.
 const NIVMAX = 10, NIEUWS = {
   vlieg: { 3: "De wolken gaan bewegen", 5: "Pas op voor vuurballen" }, zoek: { 3: "De monsters sluipen weg", 5: "Je zaklamp wordt kleiner" }, bowl: { 3: "De pijl beweegt", 5: "Er schuift een muurtje voor" },
   duik: { 3: "De zwemband drijft weg", 5: "Pas op voor de meeuw" }, baan: { 3: "Twee gaten achter elkaar", 5: "Superhoge snelheid" }, ren: { 3: "Er staan stekels", 5: "Er vliegen vleermuizen" }, piloot: { 3: "De ringen bewegen", 5: "De ringen worden kleiner" },
   snake: { 3: "Er staan muurtjes", 5: "De rand is nu ook een muur" }, rol: { 3: "Er schuiven palen heen en weer", 5: "Stukken baan zonder hek" }, slang: { 3: "Grote slangen jagen op jou", 5: "Er komen snelle slangen bij" }
 };
-// Zoveel punten zijn nodig om van niveau n naar n + 1 te gaan. Het telt door over meerdere beurten.
-const DOEL1 = { vlieg: 60, zoek: 20, bowl: 35, duik: 90, snake: 18, baan: 50, rol: 65, ren: 60, slang: 80, piloot: 30 }, nivDoel = (id, n) => Math.round(DOEL1[id] * (1 + (n - 1) * .15));
-const nieuwsVan = (id, n) => NIEUWS[id][n] || "Sneller en lastiger";
+// Een ronde: 3 levens, level na level, en af is af. Elke 1000 punten geeft een extra leven.
+const LEVENS = 3, MAXHART = 5, HARTPT = 1000, PT = { duik: 4, zoek: 25, snake: 30 }, // punten per onderdeel gelijk getrokken, zodat elk spel ongeveer even snel een leven oplevert
+   DOELZIN = { zoek: "Vind alle monsters!", bowl: "Gooi de kegels om!", duik: "Spring in de zwemband!", snake: "Eet alle hapjes!", slang: "Word groot en sterk!" }, doelZin = id => DOELZIN[id] || "Haal de finish!";
+const HART = `<svg class="hrt" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 1.5 11 1.5 7.5A5.5 5.5 0 0 1 12 5a5.5 5.5 0 0 1 10.5 2.5C22.5 11 20 15 12 21z" fill="#e0383e" stroke="#2b1b4d" stroke-width="1.5"/></svg>`, hartjes = n => HART.repeat(Math.max(0, n));
+const om = (lijst, lv) => lijst[(lv - 1) % lijst.length]; // elk level heeft een eigen wereld
+function blokjes(g, x, y, br, hg, v) { const k = Math.max(1, Math.round(br / v)), q = Math.max(1, Math.round(hg / v)); for (let i = 0; i < k; i++) for (let j = 0; j < q; j++) { g.fillStyle = (i + j) % 2 ? "#2b1b4d" : "#fff"; g.fillRect(x + i * br / k, y + j * hg / q, br / k + .5, hg / q + .5); } }
+function finish(g, x, onder, boven, br) { // twee palen met een geblokt doek
+  const d = br * .07; g.fillStyle = "#2b1b4d"; g.fillRect(x - d, boven, d * 2, onder - boven); g.fillRect(x + br - d, boven, d * 2, onder - boven); blokjes(g, x - d, boven, br + d * 2, br * .34, br * .115);
+  g.font = `800 ${Math.round(br * .2)}px ui-rounded,"Arial Rounded MT Bold",sans-serif`; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = br * .06; g.strokeStyle = "#2b1b4d"; g.fillStyle = "#ffc928"; g.strokeText("FINISH", x + br / 2, boven + br * .56); g.fillText("FINISH", x + br / 2, boven + br * .56);
+}
 function sterPad(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * .48 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
 function tekenSter(g, x, y, r) { sterPad(g, x, y, r); g.fillStyle = "#ffc928"; g.fill(); g.lineWidth = 2.5; g.strokeStyle = "#2b1b4d"; g.stroke(); }
 function verloop(g, h, a, b) { const v = g.createLinearGradient(0, 0, 0, h); v.addColorStop(0, a); v.addColorStop(1, b); return v; }
@@ -70,22 +78,22 @@ function reis(alle) { let rij = [], nu = null; return () => { if (!rij.length) {
 
 const SPEL = {
   vlieg(w) {
-    const { b, h, g } = w, m = Math.min(b, h), R = m * .075, X = b * .24, volgende = reis(["nacht", "water", "ruimte", "boog", "sneeuw"]);
-    let y = h * .45, vy = 0, houd = false, x = 0, t = 0, dingen = [], vol = 0, au = 0, land = "dag", maakt = "dag", eind = m * 6, poort = [], schild = 0, magneet = 0, roep = 0;
-    const HINDER = { dag: "wolk", sneeuw: "wolk", nacht: "ufo", water: "kwal", ruimte: "rots" };
+    const { b, h, g } = w, m = Math.min(b, h), R = m * .075, X = b * .24, EIND = X + m * .47 * (1 + (w.n - 1) * .075) * w.duur;
+    let y = h * .45, vy = 0, houd = false, x = 0, t = 0, dingen = [], vol = 0, au = 0, land = om(["dag", "nacht", "water", "sneeuw", "ruimte", "boog"], w.lv), maakt = land, bellen = [.3, .68], schild = 0, magneet = 0, roep = 0;
+    const HINDER = { dag: "wolk", sneeuw: "wolk", boog: "wolk", nacht: "ufo", water: "kwal", ruimte: "rots" };
     return {
       get land() { return land; }, get y() { return y; }, get dingen() { return dingen; }, get vast() { return x + X; }, // voor de test
+      ver: () => (x + X) / EIND,
       neer() { houd = true; }, op() { houd = false; },
       stap(dt) {
         t += dt; const snel = m * (.42 + Math.min(t, 60) * .003) * (1 + (w.n - 1) * .075); x += snel * dt; au -= dt; schild -= dt; magneet -= dt; roep -= dt;
         const zw = land === "water" ? .6 : land === "ruimte" ? .8 : 1; vy += (houd ? -1.5 : 1.25) * h * zw * dt; vy = Math.max(-h * .62 * zw, Math.min(h * .62 * zw, vy)); y += vy * dt;
         if (y < R) { y = R; vy = 0; } if (y > h * .9 - R) { y = h * .9 - R; vy = 0; }
-        if (poort.length && poort[0].x < x + X) { land = poort.shift().land; roep = 1.6; w.scoor(5); w.toon([[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .25]]); }
-        while (vol < x + b * 1.3) { // sterren in boogjes, af en toe iets om te ontwijken
+        if (x + X >= EIND) w.klaar();
+        while (vol < EIND - m) { // sterren in boogjes, af en toe iets om te ontwijken
           vol += m * .55; const cy = h * (.18 + Math.random() * .52);
-          if (vol > eind) { maakt = volgende(); eind = vol + m * (maakt === "boog" ? 4 : 6); poort.push({ x: vol, land: maakt }); dingen.push({ x: vol + m * .5, y: h * .45, bel: ["schild", "magneet"][Math.floor(Math.random() * 2)], r: m * .055 }); vol += m * .3; continue; }
-          if (maakt === "boog") { for (let i = 0; i < 5; i++) { const q = vol + i * m * .11; dingen.push({ x: q, y: h * (.45 + Math.sin(q / m * 1.7) * .24), r: m * .036 }); } continue; } // feest: alleen maar sterren
-          if (Math.random() < .36 + w.n * .02 && vol > b * 1.2) { const s = HINDER[maakt]; dingen.push({ x: vol, y: cy, y0: cy, wolk: 1, s, golf: w.n > 2 || s === "ufo" || s === "kwal" ? h * (w.n > 2 ? .1 : .06) : 0, r: m * (s === "rots" ? .06 + Math.random() * .035 : s === "wolk" ? .085 : .07) }); if (w.n > 4 && Math.random() < .5) dingen.push({ x: vol + b * .5, y: h * (.15 + Math.random() * .6), wolk: 1, vuur: 1, r: m * .045 }); }
+          if (vol > EIND * bellen[0]) { bellen.shift(); dingen.push({ x: vol, y: h * .45, bel: ["schild", "magneet"][(w.lv + bellen.length) % 2], r: m * .055 }); vol += m * .3; continue; }
+          if (Math.random() < .22 + w.n * .035 && vol > b * 1.2) { const s = HINDER[maakt]; dingen.push({ x: vol, y: cy, y0: cy, wolk: 1, s, golf: w.n > 2 || s === "ufo" || s === "kwal" ? h * (w.n > 2 ? .1 : .06) : 0, r: m * (s === "rots" ? .06 + Math.random() * .035 : s === "wolk" ? .085 : .07) }); if (w.n > 4 && Math.random() < .5) dingen.push({ x: vol + b * .5, y: h * (.15 + Math.random() * .6), wolk: 1, vuur: 1, r: m * .045 }); }
           else { const vorm = Math.floor(Math.random() * 3); for (let i = 0; i < 4; i++) dingen.push({ x: vol + i * m * .1, y: cy + (vorm ? Math.sin(i / 3 * Math.PI) * (vorm === 1 ? -1 : 1) * m * .07 : (i - 1.5) * m * .06), r: m * .032 }); }
         }
         dingen = dingen.filter(d => {
@@ -95,12 +103,13 @@ const SPEL = {
           if (af < R * .85 + d.r * .85) {
             if (d.bel) { if (d.bel === "schild") schild = 8; else magneet = 9; w.toon([[523, 0, .08], [784, .08, .08], [1175, .16, .2]]); return false; }
             if (!d.wolk) { w.scoor(1); w.toon([[880 + Math.random() * 200, 0, .08]]); return false; }
-            if (schild > 0) { d.weg = .01; w.scoor(2); w.toon([[180, 0, .1], [420, .06, .1]], "square"); } else if (au < 0) { au = 1.4; vy = h * .3; w.scoor(-3); w.toon([[140, 0, .25]], "sawtooth"); } }
+            if (schild > 0) { d.weg = .01; w.scoor(2); w.toon([[180, 0, .1], [420, .06, .1]], "square"); } else if (au < 0) { au = 2.2; vy = h * .3; w.au(); w.toon([[140, 0, .25]], "sawtooth"); } }
           return true;
         });
       },
       teken() {
-        decorMet(g, b, h, x, t, land, poort.length ? poort[0].x - x : 1e9, poort.length && poort[0].land);
+        decorMet(g, b, h, x, t, land, 1e9);
+        if (EIND - x < b * 1.2) finish(g, EIND - x, h, h * .04, m * .34);
         for (const d of dingen) {
           const dx = d.x - x, r = d.r; if (dx > b + 60) continue;
           if (d.bel) { bolletje(g, dx, d.y + Math.sin(t * 4) * r * .2, r, d.bel); continue; }
@@ -129,8 +138,8 @@ const SPEL = {
     const p = (x, z) => { const s = 1 / (1 + z * .27); return [b / 2 + x * breed * s, h * .19 + h * .71 * (s - .38) / .62, s]; };
     // Na elke beurt staat er iets anders klaar.
     const SOORT = { gewoon: ["", "#3a1f6e", "#6a3fa8", "#e9b56b", "#dfa455"], goud: ["Gouden kegel!", "#7a4a12", "#d99a2e", "#ffe2a0", "#f7d27c"], reus: ["Reuzenbal!", "#0f4f6e", "#2fa0b8", "#e9b56b", "#dfa455"], bom: ["Pas op, een bom!", "#5a1630", "#c2493a", "#c9a08a", "#ba8f78"], monsters: ["Monsterkegels!", "#1f6b46", "#6cc08b", "#f1d9a6", "#e8cb90"], ijs: ["IJsbaan!", "#3f7fb8", "#b9e2fa", "#dff4ff", "#c8eafc"], dubbel: ["Dubbel!", "#7a2f8a", "#e06ab0", "#f3c9e4", "#ebb8d9"] }, volgende = reis(["goud", "reus", "bom", "monsters", "ijs", "dubbel"]);
-    let BR = .17, soort = null, titel = 0, knal = null;
-    let kegels, bal, worp = 1, wacht = 0, start = null, mik = 0, bericht = "", vorige = 0, klok = 0;
+    let totaal = 0, BR = .17, soort = null, titel = 0, knal = null;
+    let beurten = 0; const BEURT = 3; let kegels, bal, worp = 1, wacht = 0, start = null, mik = 0, bericht = "", vorige = 0, klok = 0;
     const slinger = () => w.n > 2 ? Math.sin(klok * (1.4 + w.n * .12)) * .16 : 0, muurX = () => Math.sin(klok * (.9 + w.n * .08)) * .72, MB = .24;
     const zet = () => {
       kegels = []; vorige = 0; soort = soort ? volgende() : "gewoon"; titel = 1.8; BR = soort === "reus" ? .36 : .17; const doe = (n, x0, br) => { for (let r = 0; r < n; r++) for (let i = 0; i <= r; i++) kegels.push({ x: x0 + (i - r / 2) * br, z: 4.6 + r * .33, vx: 0, vz: 0, om: 0, k: 3 + Math.floor(Math.random() * 20) }); };
@@ -145,14 +154,13 @@ const SPEL = {
       const o = ra + rc - d; c.x += nx * o; c.z += nz * o; return v > .1;
     };
     return {
-      status: () => `Bal ${worp}`, get soort() { return soort; }, zet, klaarleggen, // de laatste drie voor de test
-      bezig: () => bal.los || wacht,
+      ver: () => (beurten + (worp - 1) / 2) / BEURT, status: () => `Beurt ${Math.min(BEURT, beurten + 1)} van ${BEURT}`, get soort() { return soort; }, zet, klaarleggen, // de laatste drie voor de test
       neer(x, y) { if (!bal.los && !wacht) start = [x, y]; },
       beweeg(x, y) { if (start) mik = Math.max(-.32, Math.min(.32, (x - start[0]) / Math.max(60, start[1] - y) * .45)); },
       op(x, y) { if (!start) return; const d = start[1] - y; if (d > 30) { bal.los = 1; bal.vz = 4.2 + Math.min(1.6, d / h * 3); bal.vx = (mik + slinger()) * bal.vz * .62; w.toon([[90, 0, .5]], "sine"); } start = null; },
       stap(dt) {
         klok += dt; titel -= dt; if (knal && (knal.t += dt) > .5) knal = null;
-        if (wacht) { wacht -= dt; if (wacht > 0) return; wacht = 0; bericht = ""; if (worp === 2 || !over()) { worp = 1; zet(); } else { worp = 2; kegels = kegels.filter(k => !k.om); vorige = 0; } return klaarleggen(); }
+        if (wacht) { wacht -= dt; if (wacht > 0) return; wacht = 0; bericht = ""; if (worp === 2 || !over()) { worp = 1; if (++beurten >= BEURT) w.klaar(); zet(); } else { worp = 2; kegels = kegels.filter(k => !k.om); vorige = 0; } return klaarleggen(); }
         if (!bal.los) return;
         for (let n = 0; n < 4; n++) {
           const q = dt / 4; bal.x += bal.vx * q; bal.z += bal.vz * q; bal.rol += q * 9;
@@ -164,7 +172,7 @@ const SPEL = {
           for (let i = 0; i < kegels.length; i++) for (let j = 0; j < kegels.length; j++) if (i !== j && kegels[i].om && bots(kegels[i], kegels[j], PR * 1.25, PR, 1, 1) && !kegels[j].om) kegels[j].om = .01;
         }
         bal.t = (bal.t || 0) + dt;
-        if (bal.z > 7.4 && bal.t > 1.9 || bal.t > 5) { const om = kegels.length - over(), gd = kegels.some(k => k.goud && k.om); w.scoor(om + (gd ? 5 : 0)); bericht = !over() ? worp === 1 ? "Strike! +10" : "Spare! +5" : gd ? "Goud! +5" : om ? `${om} om!` : "Mis!"; if (!over()) { w.scoor(worp === 1 ? 10 : 5); w.toon([[523, 0, .12], [784, .12, .12], [1047, .24, .3]]); } wacht = 1.5; bal.los = 0; }
+        if (bal.z > 7.4 && bal.t > 1.9 || bal.t > 5) { const om = kegels.length - over(), gd = kegels.some(k => k.goud && k.om); w.scoor(om + (gd ? 5 : 0)); bericht = !over() ? worp === 1 ? `Strike! +${w.pt(10)}` : `Spare! +${w.pt(5)}` : gd ? `Goud! +${w.pt(5)}` : om ? `${om} om!` : "Mis!"; totaal += om; if (over() && worp === 2 && totaal < 6) { bericht = "Te weinig om!"; w.au(); w.toon([[220, 0, .15], [150, .15, .3]], "sawtooth"); } if (worp === 2 || !over()) totaal = 0; if (!over()) { w.scoor(worp === 1 ? 10 : 5); w.toon([[523, 0, .12], [784, .12, .12], [1047, .24, .3]]); } wacht = 1.5; bal.los = 0; }
       },
       teken() {
         const Q = SOORT[soort]; g.fillStyle = verloop(g, h, Q[1], Q[2]); g.fillRect(0, 0, b, h);
@@ -190,12 +198,12 @@ const SPEL = {
 
   baan(w) {
     const { b, h, g } = w, m = Math.min(b, h), S = m / 500, KX = b * .3, LR = 105; // wereldmaat: 500 eenheden = korte kant
-    const kaal = x => Math.sin(x * .0042) * 70 + Math.sin(x * .0091 + 1) * 34, loop = [], gat = [], sterrenlijst = [], stoot = [], pijl = [], bel = [], poort = [], volgende = reis(["nacht", "water", "sneeuw", "ruimte"]); // stoot = iets op de baan om over te springen, pijl = turbo
-    let vol = 900, x = 0, v = 300, hoog = 0, vy = 0, los = false, hoek = -1, inLoop = null, t = 0, au = 0, cy = 0, land = "avond", maakt = "avond", eind = 4200, turbo = 0, magneet = 0, roep = 0;
+    const kaal = x => Math.sin(x * .0042) * 70 + Math.sin(x * .0091 + 1) * 34, loop = [], gat = [], sterrenlijst = [], stoot = [], pijl = [], bel = [], EIND = (335 + (w.n - 1) * 13 + (w.n > 4 ? 25 : 0)) * w.duur; // stoot = iets op de baan om over te springen, pijl = turbo
+    let vol = 900, x = 0, v = 300, hoog = 0, vy = 0, los = false, hoek = -1, inLoop = null, t = 0, au = 0, cy = 0, land = om(["avond", "nacht", "water", "sneeuw", "ruimte"], w.lv), maakt = land, bellen = [.3, .68], turbo = 0, magneet = 0, roep = 0;
     const baanY = u => { let y = kaal(u); for (const l of loop) { const d = Math.abs(u - l) / 330; if (d < 1) { const q = d * d * (3 - 2 * d); y = y * q + kaal(l) * (1 - q); } } return y; };
     const inGat = u => gat.find(q => u > q[0] && u < q[1]);
-    const maak = () => { while (vol < x + b / S + 900) {
-      if (vol > eind) { maakt = volgende(); eind = vol + 4300; poort.push({ x: vol, land: maakt }); bel.push({ x: vol + 260, y: 60 }); vol += 520; continue; }
+    const maak = () => { while (vol < EIND - 1500) {
+      if (vol > EIND * bellen[0]) { bellen.shift(); bel.push({ x: vol + 160, y: 60 }); vol += 420; continue; }
       const e = Math.random(); if (e < .2) { pijl.push(vol + 40); for (let i = 0; i < 9; i++) sterrenlijst.push({ x: vol + 170 + i * 60, y: 38 + Math.sin(i * .8) * 6 }); vol += 780; continue; }
       if (e < .4 && maakt !== "avond") { stoot.push({ x: vol + 150 }); for (let i = 0; i < 3; i++) sterrenlijst.push({ x: vol + 105 + i * 45, y: 95 + (i === 1 ? 14 : 0) }); vol += 560; continue; }
       if (e < .52 && maakt === "nacht") { loop.push(vol + 330, vol + 1030); vol += 1460; continue; } // dubbele looping
@@ -204,11 +212,12 @@ const SPEL = {
     maak(); cy = baanY(0);
     const plek = () => { if (inLoop != null) { const y = baanY(inLoop); return [inLoop + Math.sin(hoek) * LR, y - LR + Math.cos(hoek) * LR, -hoek]; } const a = los ? 0 : Math.atan2(baanY(x + 8) - baanY(x - 8), 16); return [x, baanY(x) - hoog, a]; };
     return {
+      ver: () => x / EIND,
       get land() { return land; }, get moet() { return !!(inGat(x + v * .16) || stoot.find(q => !q.weg && q.x > x && q.x < x + v * .2)); }, // voor de test
       neer() { if (!los && inLoop == null) { los = true; vy = 430; w.toon([[330, 0, .08], [500, .06, .1]]); } },
       stap(dt) {
         t += dt; au -= dt; turbo -= dt; magneet -= dt; roep -= dt; maak();
-        if (poort.length && poort[0].x < x) { land = poort.shift().land; roep = 1.6; w.scoor(5); w.toon([[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .25]]); }
+        if (x >= EIND) w.klaar();
         if (inLoop != null) { hoek += v / LR * dt * .95; if (hoek >= Math.PI * 2) { x = inLoop + 2; inLoop = null; w.scoor(2); w.toon([[660, 0, .08], [880, .08, .15]]); } return; }
         const helling = (baanY(x + 8) - baanY(x - 8)) / 16, doel = 300 + Math.min(110, t * 2) + (w.n - 1) * 13 + (w.n > 4 ? 25 : 0) + (turbo > 0 ? 260 : 0);
         v += (los ? 0 : helling * 420) * dt + (doel - v) * .8 * dt; v = Math.max(190, Math.min(turbo > 0 ? 640 : 560, v));
@@ -218,22 +227,23 @@ const SPEL = {
         const l = loop.find(q => oud < q && x >= q); if (l != null && !los) { inLoop = l; hoek = 0; x = l; }
         for (const q of pijl) if (oud < q && x >= q && !los) { turbo = 1.7; v = 560; w.toon([[300, 0, .1], [600, .08, .1], [900, .16, .16]], "sawtooth"); }
         for (const q of bel) if (!q.weg && Math.abs(q.x - x) < 40) { q.weg = 1; magneet = 9; w.toon([[523, 0, .08], [784, .08, .08], [1175, .16, .2]]); }
-        for (const q of stoot) { if (q.weg) { q.weg += dt; continue; } if (Math.abs(q.x - x) < 30 && hoog < 36) { q.weg = .01; if (turbo > 0) { w.scoor(3); w.toon([[180, 0, .1], [420, .06, .1]], "square"); } else { au = 1.2; v = 200; w.scoor(-2); w.toon([[140, 0, .25]], "sawtooth"); } } } // met turbo ram je er dwars doorheen
+        for (const q of stoot) { if (q.weg) { q.weg += dt; continue; } if (Math.abs(q.x - x) < 30 && hoog < 36 && (au <= 0 || turbo > 0)) { q.weg = .01; if (turbo > 0) { w.scoor(3); w.toon([[180, 0, .1], [420, .06, .1]], "square"); } else { au = 2; v = 200; w.au(); w.toon([[140, 0, .25]], "sawtooth"); } } } // met turbo ram je er dwars doorheen
         if (magneet > 0) for (const s of sterrenlijst) { const dx = x - s.x, dy = hoog + 34 - s.y, e = Math.hypot(dx, dy); if (e < 210) { s.x += dx / e * 620 * dt; s.y += dy / e * 620 * dt; } }
         while (stoot.length && stoot[0].x < x - 900) stoot.shift(); while (pijl.length && pijl[0] < x - 900) pijl.shift(); while (bel.length && bel[0].x < x - 900) bel.shift();
         for (const s of sterrenlijst) if (!s.weg && Math.abs(s.x - x) < 36 && Math.abs(s.y - hoog - 34) < 48) { s.weg = 1; w.scoor(1); w.toon([[880 + Math.random() * 200, 0, .08]]); }
         while (sterrenlijst.length && sterrenlijst[0].x < x - 900) sterrenlijst.shift(); while (loop.length && loop[0] < x - 1500) loop.shift(); while (gat.length && gat[0][1] < x - 1200) gat.shift();
-        function val() { const q = inGat(x); x = q ? q[1] + 25 : x; hoog = 0; los = false; vy = 0; v = 220; au = 1.4; w.scoor(-3); w.toon([[140, 0, .3]], "sawtooth"); }
+        function val() { const q = inGat(x); x = q ? q[1] + 25 : x; hoog = 0; los = false; vy = 0; v = 220; au = 2; w.au(); w.toon([[140, 0, .3]], "sawtooth"); }
       },
       teken() {
         const [px, py, a] = plek(); cy += ((inLoop != null ? baanY(inLoop) : baanY(x)) - cy) * .08;
         const X = u => KX + (u - (inLoop != null ? inLoop : x)) * S, Y = u => h * .62 + (u - cy) * S, u0 = (inLoop != null ? inLoop : x) - KX / S - 30, u1 = u0 + b / S + 60;
-        const RAIL = { avond: "#e0383e", nacht: "#4dffd2", water: "#ffb347", sneeuw: "#1f6fe0", ruimte: "#c79bff" }[land]; decorMet(g, b, h, x * S * .5, t, land, poort.length ? X(poort[0].x) : 1e9, poort.length && poort[0].land);
+        const RAIL = { avond: "#e0383e", nacht: "#4dffd2", water: "#ffb347", sneeuw: "#1f6fe0", ruimte: "#c79bff" }[land]; decorMet(g, b, h, x * S * .5, t, land, 1e9);
         g.strokeStyle = "#7a4a8c"; g.lineWidth = 5 * S; g.beginPath(); for (let u = Math.ceil(u0 / 90) * 90; u < u1; u += 90) if (!inGat(u)) { g.moveTo(X(u), Y(baanY(u))); g.lineTo(X(u), h); } g.stroke();
         for (const [kl, d, o] of [["#2b1b4d", 14, 4], [RAIL, 8, 0]]) { g.strokeStyle = kl; g.lineWidth = d * S; g.lineCap = "round"; g.beginPath(); let pen = false; for (let u = u0; u < u1; u += 9) { if (inGat(u)) { pen = false; continue; } pen ? g.lineTo(X(u), Y(baanY(u)) + o * S) : g.moveTo(X(u), Y(baanY(u)) + o * S); pen = true; } g.stroke(); for (const l of loop) if (l > u0 - 200 && l < u1 + 200) { g.beginPath(); g.arc(X(l), Y(baanY(l) - LR), LR * S, 0, 7); g.stroke(); } }
         for (const q of pijl) if (q > u0 && q < u1) for (let i = 0; i < 3; i++) { const u = q + i * 30, a = X(u), c = Y(baanY(u)) - 9 * S; g.strokeStyle = Math.floor(t * 8 + 3 - i) % 3 ? "#58d63a" : "#e4ffb0"; g.lineWidth = 7 * S; g.beginPath(); g.moveTo(a - 9 * S, c - 16 * S); g.lineTo(a + 5 * S, c - 7 * S); g.lineTo(a - 9 * S, c + 2 * S); g.stroke(); }
         for (const q of bel) if (!q.weg && q.x > u0 && q.x < u1) bolletje(g, X(q.x), Y(baanY(q.x) - q.y), 26 * S, "magneet");
         for (const q of stoot) if (q.x > u0 && q.x < u1 && (q.weg || 0) < .6) { const k = q.weg || 0; g.save(); g.translate(X(q.x) + k * 500 * S, Y(baanY(q.x)) - k * 600 * S); g.rotate(k * 9); g.scale(S, S); stoorder(); g.restore(); }
+        if (EIND > u0 - 300 && EIND < u1) finish(g, X(EIND), Y(baanY(EIND)), Y(baanY(EIND)) - 230 * S, 150 * S);
         for (const s of sterrenlijst) if (!s.weg && s.x > u0 && s.x < u1) tekenSter(g, X(s.x), Y(baanY(s.x) - s.y), 15 * S);
         if (roep > 0 && DECOR[land].t) kreet(g, b, h * .24, DECOR[land].t);
         if (au > 0 && Math.floor(au * 10) % 2) return;
@@ -258,10 +268,10 @@ const SPEL = {
     const { b, h, g } = w, breed = b > h, kol = breed ? 4 : 2, rij = breed ? 2 : 4, m = Math.min(b / kol, h * .74 / rij), R = m * .38, LAMP0 = () => Math.min(b, h) * (w.n > 4 ? .27 - (w.n - 4) * .012 : .27); let LAMP = LAMP0(), beurt = -1, thema = 0;
     const PLEK = [["", "#8edcf2", "#fdf3c4", "#b5dfa0", "#86c765"], ["Het strand!", "#6fd0f2", "#fff3c9", "#3fa9d8", "#f0d9a0"], ["Sneeuw!", "#a9d4f2", "#f4fbff", "#d5e8f6", "#ffffff"], ["De speelkamer!", "#ffc9de", "#fff1d6", "#f7a8c4", "#d9a066"]];
     const plek = []; for (let r = 0; r < rij; r++) for (let k = 0; k < kol; k++) plek.push({ x: b * (k + .5 + (r % 2 ? .08 : -.08)) / kol, y: h * .36 + h * .6 * (r + .35) / rij, soort: (r * 3 + k) % 3, schud: 0, wie: null, leeg: 0, licht: 0 });
-    const lamp = { x: b / 2, y: h * .6, aan: 1 }, spook = { x: -R * 2, y: h * .5, t: 0, weg: 4 }; let ronde = w.n - 1, fase = "ren", t = 0, wie = [], schrik = 0, hart = 0, tekst = "", max = 15, donker = 0, neer = false, ooit = false, raak = false; const VAST = .75; // zo lang schijnen en je hebt hem
+    const lamp = { x: b / 2, y: h * .6, aan: 1 }, spook = { x: -R * 2, y: h * .5, t: 0, weg: 4 }; let ronde = Math.min(6, w.n - 1), fase = "ren", t = 0, wie = [], schrik = 0, hart = 0, tekst = "", max = 15, donker = 0, neer = false, ooit = false, raak = false; const VAST = .75; // zo lang schijnen en je hebt hem
     const kies = a => a[Math.floor(Math.random() * a.length)], over = () => wie.filter(q => !q.pop), bij = (x, y) => plek.find(q => Math.abs(q.x - x) < R * 1.25 && y > q.y - R * 1.5 && y < q.y + R * 1.1);
     const nieuw = () => {
-      ronde++; beurt++; thema = beurt % 4; LAMP = LAMP0() * (beurt % 3 === 2 ? 1.55 : 1); fase = "ren"; t = 0; tekst = ""; hart = 0; max = Math.max(12, 24 - ronde); raak = false; const vrij = plek.slice().sort(() => Math.random() - .5); plek.forEach(p => { p.wie = null; p.leeg = 0; p.licht = 0; p.ster = 0; p.cadeau = Math.random() < .35; }); wie = [];
+      ronde++; beurt++; if (beurt === 3) return w.klaar(); thema = (w.lv - 1) % 4; LAMP = LAMP0() * (beurt % 3 === 2 ? 1.55 : 1); fase = "ren"; t = 0; tekst = ""; hart = 0; max = Math.max(12, 24 - ronde); raak = false; const vrij = plek.slice().sort(() => Math.random() - .5); plek.forEach(p => { p.wie = null; p.leeg = 0; p.licht = 0; p.ster = 0; p.cadeau = Math.random() < .35; }); wie = [];
       for (let i = 0; i < Math.min(4, 1 + Math.ceil(ronde / 2)); i++) { const p = vrij[i], x = { img: i === 0 ? w.held : w.plaat(3 + Math.floor(Math.random() * 24)), goud: i > 0 && Math.random() < .3, p, start: i * .22, x: b / 2 + (i - 1.5) * R, y: h * .28, pop: 0, sluip: 0, van: null }; p.wie = x; wie.push(x); }
     };
     nieuw();
@@ -281,6 +291,7 @@ const SPEL = {
     };
     return {
       get fase() { return fase; }, plek, spook, lamp, // voor de test
+      ver: () => Math.min(1, (beurt + (wie.length ? 1 - over().length / wie.length : 0)) / 3), status: () => `Keer ${Math.min(3, beurt + 1)} van 3`,
       neer(x, y) { neer = raak = true; lamp.x = x; lamp.y = y; tikken.push({ x, y, t: 0 }); if (fase === "ren") wens = { x, y }; else open(true); }, beweeg(x, y) { if (neer) { lamp.x = x; lamp.y = y; } },
       op() {
         if (neer && fase !== "ren") open(false); neer = false;
@@ -294,11 +305,11 @@ const SPEL = {
         if (fase === "ren") { for (const q of wie) q.f = Math.max(0, Math.min(1, (t - .35 - q.start) / duur)); if (t > .5 + duur + wie.length * .22) { fase = "zoek"; t = 0; spook.weg = ronde < 4 ? 99 : 3; } }
         else if (fase === "zoek") {
           const rest = max - t; hart -= dt; if (rest < 6 && hart <= 0) { hart = rest < 3 ? .42 : .8; w.toon([[72, 0, .09], [60, .13, .09]], "sine"); } // hartslag
-          if (rest <= 0) { fase = "weg"; t = 0; tekst = "Ontsnapt!"; w.toon([[330, 0, .15], [247, .15, .3]], "sine"); return; }
+          if (rest <= 0) { fase = "weg"; t = 0; tekst = "Ontsnapt!"; w.au(); w.toon([[330, 0, .15], [247, .15, .3]], "sine"); return; }
           if (ronde > 2 && Math.random() < dt * .22) { const q = kies(over().filter(z => !z.sluip)), naar = kies(plek.filter(p => !p.wie && Math.hypot(p.x - lamp.x, p.y - lamp.y) > LAMP)); if (q && naar && q.p.licht === 0) { q.van = q.p; q.p.wie = null; naar.wie = q; naar.leeg = 0; q.p = naar; q.sluip = .01; } } // een monster sluipt naar een andere plek
           if (spook.weg > 0) { spook.weg -= dt; if (spook.weg <= 0) { spook.kant = Math.random() < .5 ? 1 : -1; spook.x = spook.kant > 0 ? -R : b + R; spook.y = h * (.35 + Math.random() * .5); spook.t = 0; w.toon([[420, 0, .25], [360, .2, .3]], "sine"); } }
           else { spook.t += dt; spook.x += spook.kant * b * (.13 + Math.min(ronde, 8) * .012) * dt; spook.y += Math.cos(spook.t * 1.7) * h * .1 * dt; if (spook.x < -R * 1.5 || spook.x > b + R * 1.5) spook.weg = 2 + Math.random() * 2;
-            if (Math.hypot(spook.x - lamp.x, spook.y - lamp.y) < R * 1.25) { schrik = 1.3; neer = false; spook.weg = 3; w.toon([[620, 0, .12], [180, .1, .5]], "sawtooth"); } }
+            if (Math.hypot(spook.x - lamp.x, spook.y - lamp.y) < R * 1.25) { schrik = 1.3; neer = false; spook.weg = 3; w.au(); w.toon([[620, 0, .12], [180, .1, .5]], "sawtooth"); } }
         } else if (t > 1.1) nieuw();
       },
       teken() {
@@ -330,7 +341,7 @@ const SPEL = {
           if (spook.weg <= 0) geest(spook.x, spook.y, R * .8, .75);
           const f = Math.max(0, 1 - t / max), mx = b * .5 - (wie.length + 1) * R * .5, my = h * .15, mr = Math.min(b, h) * .045; g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill(); g.lineWidth = mr * .32; g.strokeStyle = f < .35 ? "#ff6b5e" : "#ffc928"; g.beginPath(); g.arc(mx, my, mr * 1.45, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.stroke();
           for (const p of plek) if (p.licht > 0 && raak && p.wie && !p.wie.pop) { g.lineWidth = R * .16; g.lineCap = "round"; g.strokeStyle = "#ffc928"; g.beginPath(); g.arc(p.x, p.y - R * .2, R * 1.45, -Math.PI / 2, -Math.PI / 2 + Math.min(1, p.licht / VAST) * Math.PI * 2); g.stroke(); } // de kring loopt vol: nog even schijnen
-          if (!ooit && ronde === w.n && schrik <= 0 && wie[0]) { // voordoen: de vinger wijst waar het eerste monster zit
+          if (!ooit && beurt === 0 && schrik <= 0 && wie[0]) { // voordoen: de vinger wijst waar het eerste monster zit
             const f = (t % 1.8) / 1.8, k = Math.min(1, f * 1.6), p = wie[0].p, x = lamp.x + (p.x - lamp.x) * k, y = lamp.y + (p.y - lamp.y) * k; g.lineWidth = R * .1; g.strokeStyle = "#ffc928"; g.beginPath(); g.arc(p.x, p.y - R * .2, R * (1.3 + Math.sin(t * 5) * .1), 0, 7); g.stroke();
             g.fillStyle = "#fff"; g.strokeStyle = "#2b1b4d"; g.lineWidth = R * .07; g.beginPath(); g.moveTo(x - R * .16, y + R * .95); g.lineTo(x - R * .16, y); g.arc(x, y, R * .16, Math.PI, 0); g.lineTo(x + R * .16, y + R * .42); g.quadraticCurveTo(x + R * .75, y + R * .45, x + R * .7, y + R * .95); g.closePath(); g.fill(); g.stroke();
             kreet(g, b, h * .97, "Schijn op het monster!");
@@ -367,16 +378,16 @@ const SPEL = {
   duik(w) {
     // Trek je monster achteruit, de plank buigt mee, laat los en vlieg. Maten in de spelwereld: het water is y = 0, een monster is ongeveer 2,5 breed.
     const { b, h, g } = w, PH = 4.6, ZW = 11, TX = 0, D = Math.min(20, Math.max(9, b / h * 12)) - 1.5, zoom0 = Math.min(b / (D + 9), h / 13.5), trekmaat = Math.min(b, h) * .3, VM = Math.sqrt(ZW * (D + 2) * (D + 2) / (D + 7.7)) * 1.13; // hard genoeg om net voorbij de zwemband te komen
-    let fase = "mik", t = 0, x = TX, y = PH + 1.1, vx = 0, vy = 0, hoek = 0, draai = 0, houd = false, van = null, px = 0, py = 0, na = 9, slag = 0, bonus = 0, zin = "", nr = 0, gas = 0, ding = {}, spat = [], roep = [], hup = 0;
+    let fase = "mik", t = 0, x = TX, y = PH + 1.1, vx = 0, vy = 0, hoek = 0, draai = 0, houd = false, van = null, px = 0, py = 0, na = 9, slag = 0, bonus = 0, zin = "", nr = (w.lv - 1) * 2, gas = 0, ding = {}, spat = [], roep = [], hup = 0;
     const camMik = () => [D / 2 - .6, h * .33 / zoom0, zoom0]; let [cx, cy, cu] = camMik();
     // Elke sprong op een andere plek: lucht, zon, heuvels, water boven en onder.
-    const WEER = [["#5fc3f0", "#eafaff", "#fff3b0", "#a9d98f", "66,180,232", "#0b5c9a"], ["#ff8f6b", "#ffe2a6", "#fff3b0", "#d9829a", "226,130,150", "#7a3f86"], ["#120d3a", "#5a4aa8", "#fff6cf", "#3d3480", "70,90,190", "#1b1a5e"], ["#a9d4f2", "#f4fbff", "#fffbe0", "#ffffff", "120,200,230", "#2a7fae"], ["#33c6c0", "#fff6c9", "#fff3b0", "#58b368", "60,210,200", "#0a7f86"]]; let weer = 0;
+    const WEER = [["#5fc3f0", "#eafaff", "#fff3b0", "#a9d98f", "66,180,232", "#0b5c9a"], ["#ff8f6b", "#ffe2a6", "#fff3b0", "#d9829a", "226,130,150", "#7a3f86"], ["#120d3a", "#5a4aa8", "#fff6cf", "#3d3480", "70,90,190", "#1b1a5e"], ["#a9d4f2", "#f4fbff", "#fffbe0", "#ffffff", "120,200,230", "#2a7fae"], ["#33c6c0", "#fff6c9", "#fff3b0", "#58b368", "60,210,200", "#0a7f86"]]; let weer = (w.lv - 1) % 5, sprong = 0;
     const roepen = (tx, a, c) => roep.push({ t: 0, tx, x: a, y: c });
     const spetter = (a, n, kr) => { for (let i = 0; i < n; i++) spat.push({ x: a, y: .1, vx: (Math.random() - .5) * 9 * kr, vy: (3 + Math.random() * 8) * kr, r: .07 + Math.random() * .16 }); };
     const nieuw = () => {
-      nr++; weer = (nr - 1) % 5; gas = 0; fase = "mik"; t = 0; vx = vy = hoek = draai = px = py = bonus = 0; houd = false; van = null; x = TX; y = PH + 1.1;
+      nr++; gas = 0; fase = "mik"; t = 0; vx = vy = hoek = draai = px = py = bonus = 0; houd = false; van = null; x = TX; y = PH + 1.1;
       const ver = D * (.62 + Math.random() * .38), wal = nr % 2 === 0, A = wal ? D * .4 : D * (ver > D * .8 ? .5 : .98), top = PH + 5.5; ding = {
-        ring: { x: ver, x0: ver, r: Math.max(1.15, 1.75 - w.n * .06) }, wal: wal ? { x: ver > D * .8 ? D * .55 : D * 1.05, op: 0 } : null,
+        ring: { x: ver, x0: ver, r: Math.max(1.2, 2.75 - w.n * .16) }, wal: wal ? { x: ver > D * .8 ? D * .55 : D * 1.05, op: 0 } : null,
         vlot: wal ? null : { x: A, los: false, st: [[-.8, .95, 0], [.8, .95, 0], [0, 2.35, 0], [0, 3.9, 1]].map(([a, c, m]) => ({ x: A + a, y: c, m, k: Math.floor(Math.random() * 18) + 3, vx: 0, vy: 0, h: 0, d: 0, los: false })) },
         ballon: [0, 1].map(i => ({ x: D * (.3 + i * .33) + Math.random() * 1.6, y: PH + 1.2 + Math.random() * 2.6, kl: ["#e0383e", "#7a45c9", "#1c9a50", "#ff8a3c"][(nr + i) % 4], weg: 0 })),
         ster: [0, 1, 2, 3, 4].map(i => { const f = (i + 1) / 6.2; return { x: TX + ver * f, y: PH + 1.5 + (top - PH) * 4 * f * (1 - f) * .85 - f * f * 3.2 }; }),
@@ -388,8 +399,8 @@ const SPEL = {
     const plank = () => fase === "mik" ? -py * 1.5 : na < 2.5 ? slag * Math.exp(-na * 2.6) * Math.cos(na * 21) : 0; // hoe ver het uiteinde doorbuigt
     const neerkomen = () => {
       const rond = hoek / (Math.PI * 2), scheef = Math.abs(rond - Math.round(rond)) * 360, salto = Math.abs(Math.round(rond)), r = ding.ring, inRing = Math.abs(x - r.x) < r.r + .25, plat = scheef > 70 && scheef < 170 || scheef >= 70 && !inRing;
-      const punt = salto * 3 + (inRing ? 10 : 0) + (scheef < 30 ? 5 : plat ? 1 : 2); w.scoor(punt); fase = "nat"; t = 0; houd = false; spetter(x, plat ? 46 : 16, plat ? 1.35 : .8);
-      zin = `${inRing ? "In de band! " : ""}${salto ? `${salto} ${salto === 1 ? "salto" : "salto's"}! ` : ""}${inRing ? "" : plat ? "PLAT! " : scheef < 30 ? "Perfect! " : "Plons! "}+${punt + bonus}`;
+      const punt = salto * 3 + (inRing ? 10 : 0) + (scheef < 30 ? 5 : plat ? 1 : 2); const mis = !inRing && !(salto && scheef < 30) && (w.n > 1 || plat); /* op het makkelijkst kost alleen een buikplons een leven */ w.scoor(mis ? 0 : punt); if (mis) w.au(); sprong++; fase = "nat"; t = 0; houd = false; spetter(x, plat ? 46 : 16, plat ? 1.35 : .8);
+      zin = `${inRing ? "In de band! " : ""}${salto ? `${salto} ${salto === 1 ? "salto" : "salto's"}! ` : ""}${inRing ? "" : plat ? "PLAT! " : scheef < 30 ? "Perfect! " : "Ernaast! "}${mis ? "" : `+${w.pt(punt + bonus)}`}`;
       w.toon(plat && !inRing ? [[150, 0, .12], [95, .08, .3]] : inRing ? [[523, 0, .1], [784, .1, .12], [1047, .2, .25]] : [[523, 0, .1], [784, .1, .18]], plat && !inRing ? "square" : "triangle");
     };
     const raak = (n, tx, a, c) => { bonus += n; w.scoor(n); if (tx) roepen(tx, a, c); };
@@ -400,7 +411,7 @@ const SPEL = {
       beweeg(a, c) { if (fase !== "mik" || !van) return; px = (a - van[0]) / trekmaat; py = (c - van[1]) / trekmaat; const l = Math.hypot(px, py); if (l > 1) { px /= l; py /= l; } if (px > .5) px = .5; if (py < -.35) py = -.35; },
       op() { houd = false; if (fase !== "mik" || !van) return; van = null; if (Math.hypot(px, py) < .18) { px = py = 0; return; }
         [vx, vy] = lanceer(); slag = -py * 1.5 || -.4; na = 0; fase = "lucht"; t = 0; x = TX; y = PH + 1.1; hoek = 0; px = py = 0; w.toon([[170, 0, .07], [340, .05, .08], [680, .11, .16]], "sawtooth"); },
-      bezig: () => fase === "lucht",
+      ver: () => sprong / 4, status: () => `Sprong ${Math.min(4, sprong + 1)} van 4`,
       stap(dt) {
         t += dt; na += dt; hup = Math.max(0, hup - dt); spat = spat.filter(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= ZW * 1.4 * dt; return p.y > -.3; }); roep = roep.filter(p => (p.t += dt) < 1);
         const r = ding.ring; if (w.n > 2 && fase !== "nat") r.x = r.x0 + Math.sin(t * .9) * Math.min(2.2, .5 + w.n * .17);
@@ -413,7 +424,7 @@ const SPEL = {
           if (houd || hup) draai = 9.5; else { draai *= Math.exp(-dt * 9); const rest = Math.round(hoek / (Math.PI * 2)) * Math.PI * 2 - hoek; if (Math.abs(rest) < 1) hoek += rest * Math.min(1, dt * 7); } hoek += draai * dt;
           for (const s of ding.ster) if (!s.weg && Math.hypot(s.x - x, s.y - y) < 1.35) { s.weg = 1; raak(1); w.toon([[880 + Math.random() * 200, 0, .07]]); }
           gas -= dt; const hp = ding.hoep, rk = ding.raket;
-          if (hp && !hp.weg && Math.abs(hp.x - x) < .6 && Math.abs(hp.y - y) < 1.9) { hp.weg = 1; raak(5, "Hoep! +5", hp.x, hp.y); w.toon([[659, 0, .08], [988, .08, .15]]); }
+          if (hp && !hp.weg && Math.abs(hp.x - x) < .6 && Math.abs(hp.y - y) < 1.9) { hp.weg = 1; raak(5, `Hoep! +${w.pt(5)}`, hp.x, hp.y); w.toon([[659, 0, .08], [988, .08, .15]]); }
           if (rk && !rk.weg && Math.hypot(rk.x - x, rk.y - y) < 1.7) { rk.weg = 1; gas = 1.1; vy = Math.max(vy, 0) * .5 + 9; vx = Math.max(1, (r.x - x) / ((vy + Math.sqrt(vy * vy + 2 * ZW * y)) / ZW)); raak(2, "Raket!", x, y); w.toon([[300, 0, .1], [600, .08, .1], [900, .16, .16]], "sawtooth"); } // de raket stuurt je richting de zwemband
           for (const q of ding.ballon) if (!q.weg && Math.hypot(q.x - x, q.y - y) < 1.75) { q.weg = .01; vy = Math.max(vy, 0) * .4 + 7.5; raak(2, "Boing!", q.x, q.y); w.toon([[300, 0, .06], [620, .05, .14]]); }
           if (ding.meeuw && !ding.meeuw.t && Math.hypot(ding.meeuw.x - x, ding.meeuw.y - y) < 1.5) { ding.meeuw.t = 1.4; draai = 16; vy = Math.max(vy, 5); raak(2, "Krrr!", x, y); w.toon([[900, 0, .08], [700, .08, .12]], "sawtooth"); }
@@ -421,7 +432,7 @@ const SPEL = {
             if (r2) { for (const q of st) if (!q.los) { q.los = true; q.vx = vx * .35 + (Math.random() - .5) * 4; q.vy = 2 + Math.random() * 4; q.d = (Math.random() - .5) * 12; raak(q.m ? 5 : 2, q.m ? "Raak!" : "", q.x, q.y + 1); } vx *= .7; vy = Math.max(vy, 4.5); w.toon([[180, 0, .1], [240, .06, .1], [130, .12, .2]], "square"); } }
           if (ding.wal && !ding.wal.klaar && y < 2.2 && vy < 0 && Math.abs(ding.wal.x - x) < 2.1) { ding.wal.klaar = 1; ding.wal.op = 1.1; y = 2.2; vy = 12.5; vx = vx * .5 + (r.x - x) * .16; raak(4, "Walvis!", x, y + 2); spetter(x, 18, 1); w.toon([[110, 0, .15], [220, .1, .15], [520, .2, .25]]); }
           if (y < .5) { const s = Math.abs(vx); if (s > 9 && Math.abs(vy) < s * .75) { y = .5; vy = -vy * .5; vx *= .72; raak(1, "Ketst!", x, 1.5); spetter(x, 10, .6); w.toon([[420, 0, .06], [560, .05, .08]]); } else neerkomen(); }
-        } else if (fase === "nat" && t > 1.5) nieuw();
+        } else if (fase === "nat" && t > 1.5) sprong >= 4 ? w.klaar() : nieuw();
         const m = camMik(), lucht = fase === "lucht", z = lucht || fase === "nat" ? zoom0 * 1.06 : zoom0, wx = lucht || fase === "nat" ? Math.max(m[0] - .5, x - D * .12) : m[0], laag = h * .33 / z, wy = lucht ? Math.max(laag, y - h * .2 / z) : laag, k = Math.min(1, dt * (lucht ? 5 : 3.2));
         cx += (wx - cx) * k; cy += (wy - cy) * k; cu += (z - cu) * k;
       },
@@ -454,7 +465,7 @@ const SPEL = {
           const kr = Math.hypot(px, py), mx = TX + px * .9 - .1, my = PH + 1.15 + bg + (kr ? 0 : Math.abs(Math.sin(t * 3)) * .12);
           if (kr > .18) { const [a, c] = lanceer(), n = Math.max(6, 15 - w.n); for (let i = 1; i <= n; i++) { const s = i * .1; g.globalAlpha = 1 - i / (n + 4); g.fillStyle = "#fff"; g.strokeStyle = "#2b1b4d"; g.lineWidth = 2; g.beginPath(); g.arc(X(TX + a * s), Y(PH + 1.1 + c * s - ZW * s * s / 2), Math.max(4, u * (.2 - i * .006)), 0, 7); g.fill(); g.stroke(); } g.globalAlpha = 1; }
           pop(mx, my, px * .5, 1 + kr * .14, 1 - kr * .2);
-          if (!van && nr < 3) { const f = t * .7 % 1, a = X(TX - .2 - f * 1.5), c = Y(PH - .6 - f * 1.9); g.globalAlpha = f < .8 ? 1 : (1 - f) * 5; g.strokeStyle = "#2b1b4d"; g.fillStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(a, c, u * .55, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#ffc928"; g.beginPath(); g.arc(a, c, u * .3, 0, 7); g.fill(); g.globalAlpha = 1; kreet(g, b, h * .2, "Trek achteruit!"); }
+          if (!van && sprong < 2) { const f = t * .7 % 1, a = X(TX - .2 - f * 1.5), c = Y(PH - .6 - f * 1.9); g.globalAlpha = f < .8 ? 1 : (1 - f) * 5; g.strokeStyle = "#2b1b4d"; g.fillStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(a, c, u * .55, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#ffc928"; g.beginPath(); g.arc(a, c, u * .3, 0, 7); g.fill(); g.globalAlpha = 1; kreet(g, b, h * .2, "Trek achteruit!"); }
         } else if (fase === "lucht") { const r = Math.min(.22, Math.hypot(vx, vy) * .011); if (gas > 0) { const l = Math.hypot(vx, vy); g.fillStyle = Math.floor(t * 20) % 2 ? "#ffc928" : "#ff7a1f"; g.beginPath(); g.moveTo(X(x - vy / l * .8), Y(y + vx / l * .8)); g.lineTo(X(x - vx / l * 3.2), Y(y - vy / l * 3.2)); g.lineTo(X(x + vy / l * .8), Y(y - vx / l * .8)); g.fill(); } if (vy > 3) { g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = u * .1; g.lineCap = "round"; for (const q of [-.7, 0, .7]) { g.beginPath(); g.moveTo(X(x - vx * .09 + q * .5), Y(y - vy * .09 - q * .5)); g.lineTo(X(x - vx * .19 + q * .5), Y(y - vy * .19 - q * .5)); g.stroke(); } } pop(x, y, hoek, houd ? .86 : 1 - r * .4, houd ? .86 : 1 + r * .4); }
         else if (t > .4) pop(x, -1.3 + Math.min(1, (t - .4) * 5) * 1.5 + golf(x), Math.sin(t * 5) * .1, 1, 1);
         // water vooraan
@@ -476,16 +487,15 @@ const SPEL = {
       { t: "De maan!", a: "#120d3a", c: "#4b3a94", h1: "#4a4380", h2: "#655ca3", g: "#8d8aa8", d: "#74718f", gras: "#c9c6de", put: "#0b0826", G: 12, V: 7.6 },
       { t: "Lava!", a: "#5a1630", c: "#f08a3c", h1: "#7a2338", h2: "#56182b", g: "#4b3440", d: "#38252f", gras: "#7d5a63", put: "#ff7a1f" },
       { t: "Raket!", a: "#1f2f8f", c: "#8fd0ff", h1: "#c8dcf5", h2: "#e8f2ff", g: "#eef5ff", d: "#cfdff2", gras: "#ffffff", put: "#5b8fd0" }];
-    const veer = [], vlag = [], bel = [], vonk = [], LANG = 46; let land = 0, bezig = 0, beurt = [], eind = LANG, vast = false, reus = 0, magneet = 0, roep = 0;
-    const grond = [[-10, 16, 0]], plat = [], blok = [], ster = [], slijm = [];
+    const veer = [], bel = [], vonk = [], EIND = Math.round((5.2 + (w.n - 1) * .16) * w.duur); let land = (w.lv - 1) % 5, bezig = land, bellen = [.35, .7], vast = false, reus = 0, magneet = 0, roep = 0;
+    const grond = [[-10, 16, land]], plat = [], blok = [], ster = [], slijm = [];
     let vol = 16, x = 0, y = 0, vy = 0, v = 4.4, los = false, houd = 0, au = 0, t = 0, hup = 0;
-    const maak = () => { while (vol < x + b / T + 14) {
-      if (vol > eind) { // volgende wereld
-        if (!beurt.length) beurt = [1, 2, 3, 4].sort(() => Math.random() - .5); if (beurt[0] === bezig) beurt.reverse(); bezig = beurt.shift(); eind = vol + LANG; vlag.push({ x: vol - 1, land: bezig });
-        grond.push([vol, vol + 6, bezig]); bel.push({ x: vol + 4, y: 1.6, s: Math.random() < .5 ? "reus" : "magneet" }); vol += 6;
-        if (bezig === 4) { const L = 42; grond.push([vol, vol + L, 4]); for (let i = 0; i < 36; i++) if (i % 9 < 7) ster.push({ x: vol + 2 + i, y: 3 + Math.sin(i / 9 * 2 * Math.PI / 2) * 2 }); for (let i = 0; i < 4 + w.n * .5; i++) slijm.push({ x: vol + 10 + i * 9, r: -1, van: i, tot: 1e9, plat: 0, vleer: 1 + Math.random() * 4 }); vol += L; eind = vol - 1; }
-        continue;
+    const maak = () => {
+      if (land === 4) { // raket: sterren in bogen en vleermuizen, tot aan de finish
+        grond.push([vol, EIND, 4]); for (let i = 0; vol + 2 + i < EIND - 3; i++) if (i % 9 < 7) ster.push({ x: vol + 2 + i, y: 3 + Math.sin(i / 9 * Math.PI) * 2 }); for (let q = vol + 10, i = 0; q < EIND - 6; q += Math.max(6, 12 - w.n * .6), i++) slijm.push({ x: q, r: -1, van: i, tot: 1e9, plat: 0, vleer: 1 + Math.random() * 4 }); vol = EIND;
       }
+      while (vol < EIND - 6) {
+      if (vol > EIND * bellen[0]) { grond.push([vol, vol + 7, bezig]); bel.push({ x: vol + 4, y: 1.6, s: (w.lv + bellen.length) % 2 ? "reus" : "magneet" }); bellen.shift(); vol += 7; continue; }
       if (bezig === 1) { // trampolines met een boog van sterren
         const L = 12, a = vol; grond.push([a, a + L, 1]); veer.push({ x: a + 3, in: 0 }); for (let i = 1; i < 10; i++) { const q = i * .11; ster.push({ x: a + 3 + 5.3 * q, y: 15 * q - 13.5 * q * q + .5 }); } if (Math.random() < .6) slijm.push({ x: a + 9.5, r: 1, van: a + 8.6, tot: a + L - .7, plat: 0 }); vol = a + L + (Math.random() < .5 ? 1.8 : 0); continue;
       }
@@ -494,20 +504,20 @@ const SPEL = {
       }
       const gat = 1.6 + Math.random() * 1.1, L = 9 + Math.floor(Math.random() * 7), a = vol + gat; grond.push([a, a + L, bezig]); for (let i = 0; i < 3; i++) ster.push({ x: vol + gat * (i + .5) / 3, y: (bezig === 2 ? 3.4 : 2.3) + (i === 1 ? .35 : 0) }); if (bezig === 2) for (let i = 0; i < 4; i++) ster.push({ x: a + 2 + i, y: 4.4 + (i % 3 ? .4 : 0) });
       const k = Math.random(); if (k < .4) { const px = a + 3; plat.push([px, px + 3.4, 1.9]); for (let i = 0; i < 3; i++) ster.push({ x: px + .7 + i, y: 2.6 }); } else if (k < (w.n > 2 ? .6 : .8)) for (let i = 0; i < 3; i++) blok.push({ x: a + 3.4 + i, y: 2.7, vol: i === 1 || Math.random() < .3, hup: 0 });
-      slijm.push({ x: a + L - 2.2, r: 1, van: a + L * .5, tot: a + L - .7, plat: 0 }); if (w.n > 2 && k >= .6) slijm.push({ x: a + 3.2, r: 0, van: 0, tot: 1e9, plat: 0, stek: 1 }); if (w.n > 4 && Math.random() < .5) slijm.push({ x: a + L * .5, r: -1, van: a - 6, tot: a + L, plat: 0, vleer: 1.7 }); vol = a + L; } };
+      slijm.push({ x: a + L - 2.2, r: 1, van: a + L * .5, tot: a + L - .7, plat: 0 }); if (w.n > 2 && k >= .6) slijm.push({ x: a + 3.2, r: 0, van: 0, tot: 1e9, plat: 0, stek: 1 }); if (w.n > 4 && Math.random() < .5) slijm.push({ x: a + L * .5, r: -1, van: a - 6, tot: a + L, plat: 0, vleer: 1.7 }); vol = a + L; } grond.push([vol, Math.max(vol, EIND) + 40, land]); };
     maak();
     const onder = (u, hoog) => { let z = null; for (const q of grond) if (u > q[0] - .25 && u < q[1] + .25 && hoog >= -.35) z = 0; for (const q of plat) if (u > q[0] - .3 && u < q[1] + .3 && hoog >= q[2] - (q[3] ? .3 : .02)) z = Math.max(z == null ? -9 : z, q[2]); return z; };
-    const pijn = () => { if (au > 0 || reus > 0) return; au = 1.5; w.scoor(-2); w.toon([[140, 0, .25]], "sawtooth"); };
+    const pijn = put => { if (!put && (au > 0 || reus > 0)) return; au = 2; w.au(); w.toon([[140, 0, .25]], "sawtooth"); };
     return {
-      get land() { return land; }, get x() { return x; }, get y() { return y; }, // voor de test
+      get land() { return land; }, get x() { return x; }, get y() { return y; }, grond, slijm, // voor de test
+      ver: () => x / EIND,
       neer() { vast = true; if (land === 4) return; if (!los) { vy = LAND[land].V || 9.6; los = true; houd = .24; w.toon([[330, 0, .07], [520, .05, .1]]); } }, op() { houd = 0; vast = false; },
       stap(dt) {
-        t += dt; au -= dt; roep -= dt; reus -= dt; magneet -= dt; maak(); x += v * dt; v = 4.4 + Math.min(1.6, t * .03) + (w.n - 1) * .16;
+        t += dt; au -= dt; roep -= dt; reus -= dt; magneet -= dt; x += v * dt; if (x >= EIND) w.klaar(); v = 4.4 + Math.min(1.6, t * .03) + (w.n - 1) * .16;
         const oud = y; const D = LAND[land]; for (const q of plat) if (q[3]) q[2] = 1.2 + Math.sin(t * 1.6 + q[4]) * q[3];
-        if (vlag.length && x > vlag[0].x) { land = vlag.shift().land; roep = 1.6; w.scoor(5); w.toon([[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .25]]); }
         if (land === 4) { houd = 0; vy += (vast ? 17 : -13) * dt; vy = Math.max(-5, Math.min(5, vy)); if (y > 5.8 && vy > 0) { y = 5.8; vy = 0; } } else { if (houd > 0) { houd -= dt; vy = D.V || 9.6; } vy -= (D.G || 27) * dt; } y += vy * dt;
         const z = onder(x, oud); if (z != null && y <= z && vy <= 0) { y = z; vy = 0; los = false; } else if (y < 0 || z == null || y > z + .05) los = true;
-        if (y < -3) { pijn(); const q = grond.find(r => r[1] > x + 1); x = Math.max(x, q[0] + .8); y = 1.5; vy = 0; }
+        if (y < -3) { pijn(1); const q = grond.find(r => r[1] > x + 1); x = Math.max(x, q[0] + .8); y = 1.5; vy = 0; }
         for (const q of veer) { q.in = Math.max(0, q.in - dt * 3); if (Math.abs(q.x - x) < .6 && y < .4 && vy <= .1) { vy = 15; houd = 0; los = true; q.in = 1; w.toon([[300, 0, .08], [600, .07, .1], [900, .15, .14]]); } }
         for (const q of bel) if (!q.weg && Math.abs(q.x - x) < 1 && y < q.y + 1 && y + 1.5 > q.y - .5) { q.weg = 1; if (q.s === "reus") reus = 7; else magneet = 9; w.toon([[523, 0, .08], [784, .08, .08], [1175, .16, .2]]); }
         if (magneet > 0) for (const s of ster) { const dx = x - s.x, dy = y + .7 - s.y, e = Math.hypot(dx, dy); if (e < 4.5) { s.x += dx / e * dt * 13; s.y += dy / e * dt * 13; } }
@@ -526,13 +536,13 @@ const SPEL = {
         heuvels(g, b, h, x * T * .25, h * .7, h * .06, .006, D.h1); heuvels(g, b, h, x * T * .45, h * .79, h * .03, .01, D.h2); g.fillStyle = D.put; g.fillRect(0, GY + T * .7 + (land === 3 ? Math.sin(t * 3) * T * .08 : 0), b, h);
         for (const q of grond) { const a = S(q[0]), c = (q[1] - q[0]) * T; if (a > b || a + c < 0) continue; const E = LAND[q[2]]; g.fillStyle = E.g; g.fillRect(a, GY, c, h); g.fillStyle = E.d; for (let i = 0; i < c / T; i++) g.fillRect(a + (i + .3) * T, GY + T * (.6 + i % 2 * .45), T * .35, T * .16); g.fillStyle = E.gras; g.fillRect(a, GY, c, T * .32); }
         for (const q of plat) { g.fillStyle = q[3] ? "#6d5a78" : "#c98537"; g.fillRect(S(q[0]), Y(q[2]), (q[1] - q[0]) * T, T * .42); g.fillStyle = D.gras; g.fillRect(S(q[0]), Y(q[2]), (q[1] - q[0]) * T, T * .16); }
-        for (const q of vlag) { const a = S(q.x); g.fillStyle = "#fff"; g.fillRect(a - T * .06, Y(5), T * .12, T * 5); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? "#2b1b4d" : "#ffc928"; g.fillRect(a + (i % 4) * T * .4, Y(5) + Math.floor(i / 4) * T * .4, T * .4, T * .4); if (i % 4 === 3) i++; } }
-        for (const q of veer) { const a = S(q.x), d = T * (.55 - q.in * .3); g.strokeStyle = "#2b1b4d"; g.lineWidth = T * .09; g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(a + (i % 2 ? .35 : -.35) * T, GY - d * i / 4); g.stroke(); g.fillStyle = "#e0383e"; g.fillRect(a - T * .7, GY - d - T * .2, T * 1.4, T * .24); }
+        if (S(EIND) < b * 1.2) finish(g, S(EIND), GY, Y(5.2), T * 3);
+        for (const q of veer) { if (Math.abs(q.x - x) > b / T) continue; const a = S(q.x), d = T * (.55 - q.in * .3); g.strokeStyle = "#2b1b4d"; g.lineWidth = T * .09; g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(a + (i % 2 ? .35 : -.35) * T, GY - d * i / 4); g.stroke(); g.fillStyle = "#e0383e"; g.fillRect(a - T * .7, GY - d - T * .2, T * 1.4, T * .24); }
         for (const q of bel) if (!q.weg) { const a = S(q.x), c = Y(q.y) + Math.sin(t * 4) * T * .1; g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.arc(a, c, T * .62, 0, 7); g.fill(); g.lineWidth = T * .07; g.strokeStyle = "#fff"; g.stroke(); if (q.s === "reus") g.drawImage(w.held, a - T * .5, c - T * .52, T, T); else hoefijzer(g, a, c, T * .3); }
         for (const q of vonk) { g.fillStyle = "#ffc928"; g.beginPath(); g.arc(S(q.x), Y(q.y), T * .12, 0, 7); g.fill(); }
-        for (const k of blok) { const a = S(k.x) - T * .5, c = Y(k.y + 1) - k.hup * T * .2; g.fillStyle = k.vol ? "#ffc928" : "#c9a06a"; g.fillRect(a, c, T, T); g.strokeStyle = "#7a4a2a"; g.lineWidth = T * .07; g.strokeRect(a + T * .035, c + T * .035, T * .93, T * .93); if (k.vol) { sterPad(g, a + T / 2, c + T / 2, T * .28); g.fillStyle = "#fff"; g.fill(); } }
-        for (const s of ster) if (!s.weg) tekenSter(g, S(s.x), Y(s.y), T * .27);
-        for (const s of slijm) { if (s.plat > .5) continue; if (s.stek) { g.fillStyle = "#6d7690"; g.strokeStyle = "#2b1b4d"; g.lineWidth = 2; for (let i = -1; i < 2; i++) { g.beginPath(); g.moveTo(S(s.x + i * .3 - .17), GY); g.lineTo(S(s.x + i * .3), GY - T * .55); g.lineTo(S(s.x + i * .3 + .17), GY); g.fill(); g.stroke(); } continue; }
+        for (const k of blok) { if (Math.abs(k.x - x) > b / T) continue; const a = S(k.x) - T * .5, c = Y(k.y + 1) - k.hup * T * .2; g.fillStyle = k.vol ? "#ffc928" : "#c9a06a"; g.fillRect(a, c, T, T); g.strokeStyle = "#7a4a2a"; g.lineWidth = T * .07; g.strokeRect(a + T * .035, c + T * .035, T * .93, T * .93); if (k.vol) { sterPad(g, a + T / 2, c + T / 2, T * .28); g.fillStyle = "#fff"; g.fill(); } }
+        for (const s of ster) if (!s.weg && s.x < x + b / T && s.x > x - 9) tekenSter(g, S(s.x), Y(s.y), T * .27);
+        for (const s of slijm) { if (s.plat > .5 || s.x > x + b / T || s.x < x - 9) continue; if (s.stek) { g.fillStyle = "#6d7690"; g.strokeStyle = "#2b1b4d"; g.lineWidth = 2; for (let i = -1; i < 2; i++) { g.beginPath(); g.moveTo(S(s.x + i * .3 - .17), GY); g.lineTo(S(s.x + i * .3), GY - T * .55); g.lineTo(S(s.x + i * .3 + .17), GY); g.fill(); g.stroke(); } continue; }
           if (s.vleer) { const a = S(s.x), c = Y(s.vleer + Math.sin(t * 3 + s.van) * .35) - T * .3 + s.plat * T * 5, f = Math.sin(t * 16) * T * .25; g.fillStyle = "#4a2f7e"; g.beginPath(); g.moveTo(a, c); g.lineTo(a - T * .75, c - T * .3 + f); g.lineTo(a - T * .4, c + T * .15); g.lineTo(a, c + T * .2); g.lineTo(a + T * .4, c + T * .15); g.lineTo(a + T * .75, c - T * .3 + f); g.fill(); g.beginPath(); g.arc(a, c, T * .28, 0, 7); g.fill(); g.fillStyle = "#ffe27a"; for (const o of [-.1, .1]) { g.beginPath(); g.arc(a + o * T, c - T * .04, T * .07, 0, 7); g.fill(); } continue; }
           const a = S(s.x), k = s.plat ? .25 : .72 + Math.sin(t * 8) * .06; g.fillStyle = "#9a6be0"; g.beginPath(); g.ellipse(a, GY - T * k * .02, T * .5, T * k, 0, Math.PI, Math.PI * 2); g.fill(); if (!s.plat) for (const o of [-.17, .17]) { g.fillStyle = "#fff"; g.beginPath(); g.arc(a + o * T, GY - T * .36, T * .13, 0, 7); g.fill(); g.fillStyle = "#2b1b4d"; g.beginPath(); g.arc(a + (o + s.r * .04) * T, GY - T * .35, T * .065, 0, 7); g.fill(); } }
         if (roep > 0 && D.t) kreet(g, b, h * .3, D.t); if (au > 0 && Math.floor(au * 10) % 2) return; const M = T * 1.55 * (reus > 0 ? reus < 1.5 && Math.floor(reus * 8) % 2 ? 1.3 : 1.9 : 1), hop = los ? 0 : Math.abs(Math.sin(t * 11)) * T * .08; g.save(); g.translate(X, Y(y) - hop); if (land === 4) { g.fillStyle = "#ffc928"; g.beginPath(); g.moveTo(-T * .9, -T * .15); g.lineTo(-T * (vast ? 2 : 1.3) - Math.random() * T * .3, T * .08); g.lineTo(-T * .9, T * .3); g.fill(); g.fillStyle = "#e0383e"; g.beginPath(); g.moveTo(-T * .9, -T * .3); g.lineTo(T * .7, -T * .3); g.quadraticCurveTo(T * 1.6, T * .05, T * .7, T * .42); g.lineTo(-T * .9, T * .42); g.fill(); } if (magneet > 0) { g.lineWidth = T * .05; g.strokeStyle = `rgba(255,255,255,${.4 + Math.sin(t * 9) * .3})`; g.beginPath(); g.arc(0, -T * .7, T * (1.3 + t * 2 % 1), 0, 7); g.stroke(); } g.rotate(los ? -.08 : Math.sin(t * 11) * .05); g.drawImage(w.held, -M / 2, -M * .93, M, M); g.restore();
@@ -542,13 +552,13 @@ const SPEL = {
 
   piloot(w) {
     // van achteren gezien: het vliegtuig stuurt, de ringen komen op je af
-    const { b, h, g } = w, m = Math.min(b, h), F = m * .9, ding = [], volgende = reis([1, 2, 3, 4]);
+    const { b, h, g } = w, m = Math.min(b, h), F = m * .9, ding = [], EIND = (8 + (w.n - 1) * .4) * w.duur;
     const LAND = [{ a: "#3f9be8", c: "#d9f1ff", ga: "#9ad07c", gc: "#4c9a3c", berg: "#8fb3c9" }, { t: "Boven zee!", a: "#37a7ea", c: "#e4f8ff", ga: "#59c3e6", gc: "#0b6fae", berg: "#e9d49a" }, { t: "De woestijn!", a: "#ff9d5c", c: "#ffeab8", ga: "#f3d08a", gc: "#d39a4a", berg: "#c97a4a" }, { t: "De stad!", a: "#141046", c: "#6a4fa8", ga: "#3b3a5c", gc: "#22213c", berg: "#2b2660" }, { t: "De ruimte!", a: "#080621", c: "#33206b", ga: "#77709c", gc: "#4a4470", berg: "#57508a" }];
-    let land = 0, bezig = 0, eind = 78, teller = 0, vorm = 0, turbo = 0, magneet = 0, roep = 0;
+    let land = (w.lv - 1) % 5, bezig = land, teller = 0, vorm = 0, bellen = [.3, .68], turbo = 0, magneet = 0, roep = 0;
     let x = 0, y = 0, dx = 0, dy = 0, los = null, t = 0, z = 0, au = 0, blij = 0, vol = 14, rx = 0, ry = 0;
     const maxX = b / m * .62, maxY = .5, RG = () => w.n > 4 ? 1 - (w.n - 4) * .045 : 1, WIJD = () => Math.min(1, .6 + w.n * .08); // hoe hoger het niveau, hoe verder de ringen uit elkaar
-    const maak = () => { while (vol < z + 60) {
-      if (vol > eind) { bezig = volgende(); vol += 5; ding.push({ z: vol, x: 0, y: 0, poort: bezig }); vol += 5; rx = ry = 0; ding.push({ z: vol, x: 0, y: 0, bel: Math.random() < .5 ? "turbo" : "magneet" }); eind = vol + 74; vorm = 1 + Math.floor(Math.random() * 3); teller = 0; }
+    const maak = () => { while (vol < EIND - 16) {
+      if (vol > EIND * bellen[0]) { bellen.shift(); vol += 6; rx = ry = 0; ding.push({ z: vol, x: 0, y: 0, bel: (w.lv + bellen.length) % 2 ? "turbo" : "magneet" }); vorm = 1 + (w.lv + bellen.length) % 3; teller = 0; }
       const W = WIJD(), stap = (vorm === 2 ? 6 : 9) + W * 2; vol += stap; teller++;
       if (vorm === 1) { rx = Math.sin(teller * 1.15) * maxX * W * .95; ry = Math.sin(teller * .7) * .42 * W; } // slinger
       else if (vorm === 2) { rx = Math.cos(teller * .9) * Math.min(.85, maxX * .9) * W; ry = Math.sin(teller * .9) * .46 * W; } // spiraal
@@ -556,27 +566,28 @@ const SPEL = {
       ding.push({ z: vol, x: rx, y: ry, extra: teller % 7 === 6 });
       if (vorm !== 2 && vol > 40 && Math.random() < .45) ding.push({ z: vol + stap * .5, x: rx + (Math.random() < .5 ? -1 : 1) * (.45 + Math.random() * .3), y: ry * .5, s: bezig === 4 ? "rots" : bezig === 1 ? "vogel" : "", ballon: ["#e0383e", "#7a45c9", "#2378d8", "#1c9a50"][Math.floor(Math.random() * 4)] });
       if (bezig !== 4) for (const k of [-1, 1]) if (Math.random() < .8) ding.push({ z: vol + Math.random() * stap, x: k * (1.25 + Math.random() * 2.6), deco: bezig, y: 0, maat: .75 + Math.random() * .6, nr: Math.floor(Math.random() * 9) });
-    } };
+    } ding.push({ z: EIND, x: 0, y: 0, poort: 1 }); };
     maak();
     return {
       get land() { return land; }, get doel() { return ding.find(d => d.x != null && !d.ballon && d.deco == null && d.z > z + 1); }, zet(a, c) { dx = a; dy = c; }, // voor de test
+      ver: () => z / EIND,
       neer(a, c) { los = [a, c, dx, dy]; }, beweeg(a, c) { if (los) { dx = Math.max(-maxX, Math.min(maxX, los[2] + (a - los[0]) / m * 1.7)); dy = Math.max(-maxY, Math.min(maxY, los[3] + (c - los[1]) / m * 1.7)); } }, op() { los = null; },
       stap(dt) {
-        t += dt; au -= dt; blij -= dt; roep -= dt; turbo -= dt; magneet -= dt; z += (6.5 + Math.min(3.5, t * .07) + (w.n - 1) * .4) * (turbo > 0 ? 1.7 : 1) * dt; if (w.n > 2) for (const d of ding) if (!d.ballon && !d.poort && !d.bel && d.deco == null) { if (d.x0 == null) d.x0 = d.x; d.x = d.x0 + Math.sin(t * 1.3 + d.z) * .16; } maak(); x += (dx - x) * Math.min(1, dt * 7); y += (dy - y) * Math.min(1, dt * 7);
+        t += dt; au -= dt; blij -= dt; roep -= dt; turbo -= dt; magneet -= dt; z += (6.5 + Math.min(3.5, t * .07) + (w.n - 1) * .4) * (turbo > 0 ? 1.7 : 1) * dt; if (w.n > 2) for (const d of ding) if (!d.ballon && !d.poort && !d.bel && d.deco == null) { if (d.x0 == null) d.x0 = d.x; d.x = d.x0 + Math.sin(t * 1.3 + d.z) * .16; } x += (dx - x) * Math.min(1, dt * 7); y += (dy - y) * Math.min(1, dt * 7);
         if (magneet > 0 || turbo > 0) for (const d of ding) if (!d.ballon && !d.poort && d.deco == null && d.z - z < 14) { const k = Math.min(1, dt * 3.5); d.y += (y - d.y) * k; if (d.x0 != null) d.x0 += (x - d.x) * k; else d.x += (x - d.x) * k; } // de ringen komen naar je toe
         for (let i = ding.length - 1; i >= 0; i--) { const d = ding[i]; if (d.z - z > 1) continue; ding.splice(i, 1); const a = Math.hypot(d.x - x, d.y - y); if (d.deco != null) continue;
-          if (d.poort) { land = d.poort; roep = 1.6; w.scoor(2); w.toon([[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .25]]); continue; } if (d.bel) { if (a < .45) { if (d.bel === "turbo") turbo = 4; else magneet = 9; w.toon([[300, 0, .1], [600, .08, .1], [900, .16, .16]]); } continue; }
-          if (d.ballon) { if (a < .27 && turbo <= 0) { au = 1.3; w.scoor(-1); w.toon([[140, 0, .25]], "sawtooth"); } } else if (a < .34 * RG()) { w.scoor(d.extra ? 3 : 1); blij = .35; w.toon([[784, 0, .07], [1175, .07, .14]]); } }
+          if (d.poort) { w.klaar(); continue; } if (d.bel) { if (a < .45) { if (d.bel === "turbo") turbo = 4; else magneet = 9; w.toon([[300, 0, .1], [600, .08, .1], [900, .16, .16]]); } continue; }
+          if (d.ballon) { if (a < .27 && turbo <= 0 && au <= 0) { au = 2; w.au(); w.toon([[140, 0, .25]], "sawtooth"); } } else if (a < .34 * RG()) { w.scoor(d.extra ? 3 : 1); blij = .35; w.toon([[784, 0, .07], [1175, .07, .14]]); } }
       },
       teken() {
         const H = h * .46, D = LAND[land], cx = x * .55, cy = y * .55, kantel = (dx - x) * .35; g.save(); g.translate(b / 2, h / 2); g.rotate(-kantel * .3); g.scale(1.12, 1.12); g.translate(-b / 2, -h / 2);
         g.fillStyle = verloop(g, H, D.a, D.c); g.fillRect(-b, -h, b * 3, H + h); if (land > 2) sterrenlucht(g, b, h * .6, x * 400); g.fillStyle = verloop(g, h, D.ga, D.gc); g.fillRect(-b, H, b * 3, h * 2);
         g.fillStyle = D.berg; g.beginPath(); g.moveTo(-b, H); for (let i = -6; i < 16; i++) g.lineTo((i + .5) * b * .11 - x * m * .16, H - (i % 2 ? h * .035 : h * .085)); g.lineTo(b * 2, H); g.fill();
         g.fillStyle = "rgba(255,255,255,.16)"; for (let i = 0; i < 14; i += 1) { const a = 2 * i - (z * 1.4 % 4) + 1.2; if (a < .5) continue; if (i % 2) continue; const y1 = H + h * .55 / a, y2 = H + h * .55 / (a + 1.6); g.fillRect(-b, y2, b * 3, y1 - y2); }
-        ding.slice().sort((p, q) => q.z - p.z).forEach(d => {
+        ding.filter(d => d.z - z < 60).sort((p, q) => q.z - p.z).forEach(d => {
           const s = 1 / (d.z - z), X = b / 2 + (d.x - cx) * F * s, Y = H + (d.y - cy) * F * s; if (d.z - z < .75) return; const k = F * s; g.globalAlpha = Math.min(1, (60 - (d.z - z)) / 12);
           if (d.deco != null) { g.save(); g.translate(X, H + (.74 - cy) * k); g.scale(k * d.maat, k * d.maat); opGrond(d, k); g.restore(); g.globalAlpha = 1; return; }
-          if (d.poort) { ["#ff6b6b", "#ffa94d", "#ffe066", "#69db7c", "#4dabf7", "#b197fc"].forEach((kl, i) => { g.strokeStyle = kl; g.lineWidth = k * .07; g.beginPath(); g.arc(X, Y, k * (1.25 - i * .065), 0, 7); g.stroke(); }); g.globalAlpha = 1; return; }
+          if (d.poort) { ["#ff6b6b", "#ffa94d", "#ffe066", "#69db7c", "#4dabf7", "#b197fc"].forEach((kl, i) => { g.strokeStyle = kl; g.lineWidth = k * .07; g.beginPath(); g.arc(X, Y, k * (1.25 - i * .065), 0, 7); g.stroke(); }); blokjes(g, X - k * .7, Y - k * 1.5, k * 1.4, k * .36, k * .12); g.globalAlpha = 1; return; }
           if (d.bel) { bolletje(g, X, Y, k * .24, d.bel); g.globalAlpha = 1; return; }
           if (d.s === "rots") { g.save(); g.translate(X, Y); g.rotate(t + d.z); g.fillStyle = "#a08a7a"; g.beginPath(); for (let i = 0; i < 8; i++) { const q = k * (i % 2 ? .24 : .19), a = i * Math.PI / 4; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.fillStyle = "#7a6656"; for (const [q, c, s2] of [[-.07, -.05, .05], [.08, .02, .04], [-.01, .1, .035]]) { g.beginPath(); g.arc(q * k, c * k, s2 * k, 0, 7); g.fill(); } g.restore(); g.globalAlpha = 1; return; }
           if (d.s === "vogel") { const f = Math.sin(t * 9 + d.z) * k * .13; g.strokeStyle = "#2b1b4d"; g.lineCap = "round"; for (const [l, kl] of [[.085, "#2b1b4d"], [.055, "#fff"]]) { g.lineWidth = k * l; g.strokeStyle = kl; g.beginPath(); g.moveTo(X - k * .3, Y - f); g.quadraticCurveTo(X - k * .12, Y - k * .12, X, Y); g.quadraticCurveTo(X + k * .12, Y - k * .12, X + k * .3, Y - f); g.stroke(); } g.fillStyle = "#fff"; g.beginPath(); g.arc(X, Y, k * .09, 0, 7); g.fill(); g.fillStyle = "#ff8a3c"; g.beginPath(); g.moveTo(X - k * .03, Y); g.lineTo(X + k * .03, Y); g.lineTo(X, Y + k * .07); g.fill(); g.globalAlpha = 1; return; }
@@ -612,32 +623,49 @@ const tel = (n, e) => `${n} ${n === 1 ? { sterren: "ster", punten: "punt", ringe
 // Op een telefoon mag staand ook, maar niet draaien midden in een spel: het speelveld zou dan uitrekken.
 const vinger = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
 const verkeerd = () => { const staand = innerHeight > innerWidth, c = document.querySelector(".veld canvas"); return vinger && Math.min(innerWidth, innerHeight) >= 600 && staand || !!c && c.height > c.width !== staand; };
-// Start een spel in element el. o = {niv: {nu, p} (niveau en punten daarin, telt hier door), svg, plaat(n) (tekst van een ander monster), toon, tijd (seconden), tik(rest), klaar(score, rest)}. Geeft een functie terug om te stoppen.
+// Speel één level. o = {ronde: {lv, hart, pt, bon}, n (moeilijkheid), svg, plaat(n) (tekst van een ander monster), toon, tijd (seconden), tik(rest), kwijt() (leven weg: bewaren), extra() (leven erbij), klaar({af: "klaar" | "dood" | "stop", punten, foutloos}, rest)}. Geeft een stopfunctie terug.
+const zaad = z => () => { z = z + 0x6D2B79F5 | 0; let q = Math.imul(z ^ z >>> 15, 1 | z); q = q + Math.imul(q ^ q >>> 7, 61 | q) ^ q; return ((q ^ q >>> 14) >>> 0) / 4294967296; };
 function startSpel(id, el, o) {
   const c = el.querySelector("canvas"), st = el.querySelector(".stand"), g = c.getContext("2d");
   const b = el.clientWidth, h = el.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   c.width = b * dpr; c.height = h * dpr; g.scale(dpr, dpr);
-  const held = beeldVan(o.svg), album = {};
-  let score = 0, uit = false, vorig = 0, rest = o.tijd, vol = Math.ceil(rest), feest = 0, erbij = 0; const N = o.niv;
-  st.innerHTML = `<span></span><i class="nvb"><b></b></i>`; const sTxt = st.firstChild, sBalk = st.querySelector("b"), balk = () => { sBalk.style.width = (N.nu >= NIVMAX ? 100 : Math.min(100, N.p / nivDoel(id, N.nu) * 100)) + "%"; }; balk();
-  const eind = () => { if (!uit) { uit = true; o.klaar(score, Math.max(0, Math.round(rest))); } };
-  const w = { b, h, g, held, n: N.nu, toon: o.toon, plaat: n => album[n] = album[n] || beeldVan(o.plaat(n)), scoor: n => { score = Math.max(0, score + n); if (n > 0 && N.nu < NIVMAX) { N.p += n; if (N.p >= nivDoel(id, N.nu)) erbij = 1; balk(); } } }, s = SPEL[id](w), eenheid = HAL.find(x => x.id === id).eenheid;
-  aanraak(c, (n, x, y) => { if (s[n] && !uit) s[n](x, y); });
+  const held = beeldVan(o.svg), album = {}, R = o.ronde, hart0 = R.hart, bon0 = R.bon, lt = (px, d) => `800 ${Math.min(px, b / d)}px ui-rounded,"Arial Rounded MT Bold",sans-serif`;
+  let punten = 0, uit = false, vorig = 0, rest = o.tijd, vol = Math.ceil(rest), intro = 1.9, af = "", na = 0, schok = 0, extra = 0, fout = 0;
+  st.innerHTML = `<span></span><div class="lvb"><i class="nvb"><b></b></i>${/zoek|bowl|duik|snake|slang/.test(id) ? "" : `<em></em>`}</div>`; const sTxt = st.firstChild, sBalk = st.querySelector("b");
+  const eind = soort => { if (uit) return; uit = true; if (soort !== "klaar" && soort !== "dood") { soort = "stop"; R.hart = Math.max(1, hart0 - fout); R.bon = bon0; /* terug midden in een level: verloren levens tellen, gewonnen punten niet */ } o.klaar({ af: soort, punten, foutloos: !fout }, Math.max(0, Math.round(rest))); };
+  const erbij = p => { punten += p; while (Math.floor((R.pt + punten) / HARTPT) > R.bon) { R.bon++; if (R.hart < MAXHART) { R.hart++; extra = 1.6; o.toon([[659, .1, .1], [784, .2, .1], [1047, .3, .1], [1319, .4, .25]]); o.extra(); } } };
+  const w = {
+    b, h, g, held, n: o.n, lv: R.lv, duur: Math.min(45, 28 + R.lv * 3), toon: o.toon, plaat: n => album[n] = album[n] || beeldVan(o.plaat(n)),
+    pt: n => n * (PT[id] || 10), // punten zoals ze in beeld komen
+    scoor: n => { if (!af && n > 0) erbij(w.pt(n)); },
+    au: () => { if (af) return; fout++; R.hart--; schok = .5; o.kwijt(); if (R.hart <= 0) { af = "dood"; na = 2.2; o.toon([[392, .1, .2], [330, .3, .2], [262, .5, .2], [196, .7, .5]], "sawtooth"); } },
+    klaar: () => { if (af) return; erbij(100 + (fout ? 0 : 50)); af = "klaar"; na = 2; o.toon([[523, 0, .12], [659, .12, .12], [784, .24, .12], [1047, .36, .12], [1319, .48, .3]]); }
+  };
+  const echt = Math.random; let s; Math.random = zaad(R.lv * 7919 + id.charCodeAt(0) * 131 + id.charCodeAt(1)); // elk level heeft altijd hetzelfde parcours
+  try { s = SPEL[id](w); s.stap(0); } finally { Math.random = echt; }
+  aanraak(c, (n, x, y) => { if (s[n] && !uit && (n !== "neer" || intro <= .4 && !af)) s[n](x, y); });
+  const dim = a => { g.fillStyle = `rgba(43,27,77,${a})`; g.fillRect(0, 0, b, h); }, onder = (t, y) => { g.font = lt(34, 14); g.fillStyle = "#fff"; g.textAlign = "center"; g.fillText(t, b / 2, y); };
   const frame = nu => {
     if (uit || !document.contains(c)) { uit = true; return; }
     if (verkeerd()) { vorig = 0; return requestAnimationFrame(frame); }
-    const dt = Math.min(.04, (nu - (vorig || nu)) / 1000); vorig = nu; rest -= dt;
-    if (feest > 0) { // nieuw niveau: spel en klok staan even stil
-      feest -= dt; rest += dt; s.teken(); g.fillStyle = "rgba(43,27,77,.45)"; g.fillRect(0, 0, b, h); kreet(g, b, h * .45, `Niveau ${N.nu}!`);
-      g.font = `800 ${Math.min(30, b / 17)}px ui-rounded,"Arial Rounded MT Bold",sans-serif`; g.fillStyle = "#fff"; g.fillText(nieuwsVan(id, N.nu), b / 2, h * .45 + 54); return requestAnimationFrame(frame);
-    }
-    s.stap(dt); if (erbij && !(s.bezig && s.bezig())) { erbij = 0; N.nu++; N.p = 0; w.n = N.nu; feest = 3.4; balk(); o.toon([[523, 0, .12], [659, .12, .12], [784, .24, .12], [1047, .36, .3]]); setTimeout(() => { if (!uit) o.nieuw(nieuwsVan(id, N.nu)); }, 650); }
-    if (rest <= 0 && !(rest > -5 && s.bezig && s.bezig())) return eind(); // een bal die rolt mag nog uitrollen
+    const dt = Math.min(.04, (nu - (vorig || nu)) / 1000); vorig = nu; schok -= dt; extra -= dt;
+    if (intro > 0) intro -= dt; else if (af) na -= dt; else rest -= dt;
+    if (intro <= 0 && af !== "dood") s.stap(dt);
+    if (af && na <= 0) return eind(af);
+    if (rest < -90) return eind("stop"); // een level dat al begonnen is mag je afmaken, ook als de speeltijd op is
     try { if (held.complete && held.naturalWidth) s.teken(); } catch (e) { if (e.name !== "InvalidStateError") throw e; } // plaatje nog niet klaar
+    g.globalAlpha = 1;
+    if (intro > 0) { dim(.45); kreet(g, b, h * .45, `Level ${R.lv}`); onder(doelZin(id), h * .45 + 56); if (NIEUWS[id][o.n]) onder("Nieuw: " + NIEUWS[id][o.n].replace(/^./, q => q.toLowerCase()), h * .45 + 104); }
+    else if (af === "dood") { dim(Math.min(.6, (2.2 - na) * .8)); kreet(g, b, h * .48, "Game over!"); }
+    else if (af) { const k = 2 - na; for (let i = 0; i < 60; i++) { g.save(); g.translate((i * 197 % 100) / 100 * b + Math.sin(k * 3 + i) * 20, (k * (.45 + i % 5 * .08) - (i % 7) * .07) * h); g.rotate(k * 5 + i); g.fillStyle = ["#ffc928", "#e0383e", "#2378d8", "#1c9a50", "#9a6be0"][i % 5]; g.fillRect(-6, -9, 12, 18); g.restore(); } kreet(g, b, h * .45, "Level gehaald!"); }
+    else if (schok > 0) { g.fillStyle = `rgba(224,56,62,${(schok * .7).toFixed(2)})`; g.fillRect(0, 0, b, h); }
+    if (extra > 0 && !af && intro <= 0) kreet(g, b, h * .4, "Extra leven!");
     const sec = Math.max(0, Math.ceil(rest)); if (sec !== vol) { vol = sec; o.tik(sec); }
-    const txt = `Niveau ${N.nu}${b > 600 ? ". " : "\n"}${tel(score, eenheid)}. ${s.status && b > 600 ? s.status() + ". " : ""}Nog ${sec} sec`; if (sTxt.textContent !== txt) sTxt.textContent = txt;
+    const txt = `<b>Level ${R.lv}</b> ${hartjes(R.hart)} <b>${duizend(R.pt + punten)}</b>${b > 700 && s.status ? ` <small>${s.status()}</small>` : ""} <small>${sec ? `Nog ${sec} sec` : "Maak dit level af!"}</small>`; if (sTxt.stand !== txt) sTxt.innerHTML = sTxt.stand = txt;
+    sBalk.style.width = Math.max(0, Math.min(100, s.ver() * 100)).toFixed(1) + "%";
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
   return eind;
 }
+const duizend = n => String(n).replace(/\B(?=(\d{3})+$)/g, ".");
