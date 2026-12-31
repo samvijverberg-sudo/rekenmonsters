@@ -29,6 +29,10 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken,
 
 De app staat op GitHub Pages en op https://leermonsters.nl. Dat tweede adres is een Cloudflare Worker (`server/site.js`, naam `leermonsters-site`) die de bestanden van GitHub Pages doorgeeft; een push naar `main` werkt dus op beide. Voortgang hoort bij het adres. Met een verhuiscode (Voor ouders, op het oude adres) gaat alles mee; de stand staat dan 24 uur online.
 
+### Testversie
+
+`test.leermonsters.nl` toont de branch `test`. Nieuwe dingen gaan eerst daarheen; pas als ze goed bevallen, gaan ze naar `main` en dus naar iedereen. De testversie heeft eigen voortgang en raakt die van de echte app niet. Een push naar `test` is na enkele minuten zichtbaar.
+
 ## Meekijken op de telefoon van een ouder
 
 `meekijken/` laat op een andere telefoon zien wat er geoefend is. Het staat uit tot een iPad gekoppeld wordt.

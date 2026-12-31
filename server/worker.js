@@ -13,7 +13,7 @@
 //   DELETE /gezin          met leessleutel             alles wissen
 //
 // Sleutels in KV:  f:<gezin> hashes van de sleutels,  c:<code> gezin,  v:<code> verhuizing,  s:<gezin>:<speler> stand,  w:<gezin>:<speler> wens
-const ORIGINS = ["https://leermonsters.nl", "https://samvijverberg-sudo.github.io", "http://localhost:8123"];
+const ORIGINS = ["https://leermonsters.nl", "https://test.leermonsters.nl", "https://samvijverberg-sudo.github.io", "http://localhost:8123"];
 const JAAR = 400 * 86400, CODE = 86400;
 const AB = "abcdefghjkmnpqrstuvwxyz23456789"; // zonder i, l, o, 0 en 1
 const rid = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => AB[x % 31]).join("");
