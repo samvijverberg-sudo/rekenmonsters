@@ -547,7 +547,7 @@ const binnen = () => OUD.open && Date.now() - OUD.open < 10 * 60000;
 function ouder() { OUD.voor = OUD.geef = OUD.poort = null; OUD.wissel = 0; kid = null; form = null; if (binnen()) return overzicht(); OUD.in = ""; OUD.eerst = ""; codeScherm(); }
 function codeScherm(fout) {
   const nieuw = !db.slot || OUD.wissel, p = OUD.poort;
-  show(`<div class="full">${decor(3)}${terug("start")}<div class="mid"><div class="panel code"><h1>${p ? "Haal er even een ouder bij" : "Voor ouders"}</h1><p>${nieuw ? OUD.eerst ? "Typ de code nog een keer." : `${p ? "Ouder: kies" : "Kies"} een code van vier cijfers. Daarmee geef je speeltijd en stel je dingen in. Vertel hem niet aan je kind.` : "Typ je code."}</p><div class="bol" role="img" aria-label="${OUD.in.length} van 4 cijfers">${[0, 1, 2, 3].map(i => `<i class="${i < OUD.in.length ? "vol" : ""}"></i>`).join("")}</div>${fout ? `<p class="fout" role="alert">${fout}</p>` : ""}<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="code" data-v="${n}">${n}</button>`).join("")}<span></span><button data-a="code" data-v="0">0</button><button data-a="code" data-v="w" aria-label="Wis">⌫</button></div>${nieuw ? "" : `<button class="b w s" data-a="code-kwijt">Code vergeten?</button>`}${p && p.mon != null ? `<button class="b w s" data-a="code-later">Later</button>` : ""}</div></div></div>`, GROND[3]);
+  show(`<div class="full">${decor(3)}${terug("start")}<div class="mid"><div class="panel code"><h1>${p ? "Haal er even een ouder bij" : "Voor ouders"}</h1><p>${nieuw ? OUD.eerst ? "Typ de code nog een keer." : `${p ? "Ouder: kies" : "Kies"} een code van vier cijfers. Daarmee geef je speeltijd en stel je dingen in. Vertel hem niet aan je kind.` : "Typ je code."}</p><div class="bol" role="img" aria-label="${OUD.in.length} van 4 cijfers">${[0, 1, 2, 3].map(i => `<i class="${i < OUD.in.length ? "vol" : ""}"></i>`).join("")}</div>${fout ? `<p class="fout" role="alert">${fout}</p>` : ""}<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-a="code" data-v="${n}">${n}</button>`).join("")}<span></span><button data-a="code" data-v="0">0</button><button data-a="code" data-v="w" aria-label="Wis">⌫</button></div>${nieuw ? "" : `<button class="b w s" data-a="code-kwijt">Code vergeten?</button>`}${p ? `<div class="row"><button class="b w s" data-a="filmpje" data-v="ouders">${ic("speel")}Filmpje voor ouders</button>${p.mon != null ? `<button class="b w s" data-a="code-later">Later</button>` : ""}</div>` : ""}</div></div></div>`, GROND[3]);
 }
 function codeTik(v) {
   if (Date.now() < OUD.wacht) return codeScherm("Even wachten. Probeer het over een halve minuut opnieuw."); OUD.in = v === "w" ? OUD.in.slice(0, -1) : (OUD.in + v).slice(0, 4); if (OUD.in.length < 4) return codeScherm();
@@ -561,9 +561,9 @@ function codeTik(v) {
 const meldAlles = () => { if (db.kop) db.kids.forEach(k => { if (k.mon != null) meld(k); }); };
 // Eerst een code van een ouder, dan pas spelen. Speelde een kind hier al, dan mag het ook later.
 const verder = k => { kid = k; maker.av = null; if (k.mon == null) kaartScherm(); else { welkom(); meld(k); } };
-function naarSpel(k) {
+function naarSpel(k, stil) {
   if (db.slot || OUD.later && k.mon != null) return verder(k);
-  kid = null; OUD.voor = OUD.geef = null; OUD.in = OUD.eerst = ""; OUD.wissel = 0; OUD.poort = k; codeScherm(); if (!db.stil) zegt("Haal er even een ouder bij.");
+  kid = null; OUD.voor = OUD.geef = null; OUD.in = OUD.eerst = ""; OUD.wissel = 0; OUD.poort = k; codeScherm(); if (!db.stil && !stil) zegt("Haal er even een ouder bij.");
 }
 // Code vergeten: met een code van de gekoppelde telefoon, of een dag wachten. De tijd komt van internet, want de klok van de iPad kan een kind verzetten.
 const DAGMS = 864e5, netTijd = async () => { const t = Date.parse((await fetch("sw.js?t=" + Date.now(), { method: "HEAD", cache: "no-store" })).headers.get("date")); if (!t) throw 0; return t; };
@@ -688,7 +688,7 @@ const doe = {
   meekijk: async (_, b) => { b.disabled = true; try { const a = await fetch(API + "/gezin", { method: "POST" }), d = await a.json(); if (!a.ok) throw 0; const [f, , s] = d.lees.split("."); db.mee = d.lees; db.kop = f + "." + s; save(); await Promise.all(db.kids.filter(k => k.mon != null).map(meld)); QR = true; overzicht(); naarQr(); } catch (e) { b.disabled = false; toast("Geen verbinding. Probeer het zo opnieuw."); } },
   filmpje: wat => { // schermvullend; na afloop of na een tik vanzelf terug
     const vh = innerWidth / innerHeight, hoog = vh > 1 && vh < 1.55; show(`<div class="flm"><video src="${wat === "ouders" ? wat : "leermonsters"}${hoog ? "-hoog" : ""}.mp4" playsinline webkit-playsinline preload="auto"></video><button class="b" hidden>${ic("speel")}Start</button></div>`, "#2b1b4d");
-    const f = app.querySelector(".flm"), v = f.querySelector("video"), b = f.querySelector("button"), klaar = () => { if (document.contains(v)) { v.pause(); start(); } }, vul = () => { const q = innerWidth / innerHeight / (hoog ? 4 / 3 : 16 / 9); v.style.objectFit = q > .85 && q < 1.18 ? "cover" : "contain"; };
+    const f = app.querySelector(".flm"), v = f.querySelector("video"), b = f.querySelector("button"), klaar = () => { if (document.contains(v)) { v.pause(); if (OUD.poort) naarSpel(OUD.poort, 1); else start(); } }, vul = () => { const q = innerWidth / innerHeight / (hoog ? 4 / 3 : 16 / 9); v.style.objectFit = q > .85 && q < 1.18 ? "cover" : "contain"; };
     const speel = () => { b.hidden = true; const p = v.play(); if (p && p.catch) p.catch(() => { b.hidden = false; }); };
     vul(); v.onresize = vul; v.onended = v.onerror = klaar; b.onclick = e => { e.stopPropagation(); speel(); }; f.onclick = klaar; speel();
   },
