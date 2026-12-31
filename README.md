@@ -22,7 +22,7 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken,
 - Spellen gaan open door monsters te vangen: vliegen (1), verstoppertje (2), bowlen (3), duikplank (4), snake (5), achtbaan (6), knikkerbaan (7), springavontuur (8), slangenstrijd (9), piloot (11). Punten geven kostuums. Een ouder kan per speler "Alles open" aanzetten om alles uit te proberen.
 - iPad-tijd verdienen kan per kind aan; dan is 15 minuten een bon. Een ouder geeft de tijd via Schermtijd; de app blokkeert zelf niets.
 - Voorlezen gebruikt de Nederlandse stem van het toestel. Is die er niet, dan flitst het woord kort in beeld.
-- Voor ouders (startscherm, met een code van vier cijfers): per vak wat goed gaat en wat lastig is, vakken en Speelhalspellen aan- en uitzetten, een daggrens voor de Speelhal, een toets klaarzetten, niveau en back-up. De code houdt kinderen buiten; het is geen echte beveiliging.
+- Voor ouders (startscherm, met een code van vier cijfers): per vak wat goed gaat en wat lastig is, vakken en Speelhalspellen aan- en uitzetten, een daggrens voor de Speelhal, een toets klaarzetten, niveau en back-up. Een ouder kiest de code voordat een kind kan spelen. Code vergeten: een nieuwe via de gekoppelde telefoon, of na een dag wachten. De telefoon laat zien wanneer de code veranderd is. De code houdt kinderen buiten; het is geen echte beveiliging.
 - Bestanden: `vragen.js` (rekenen en klok), `lezen.js` (taal), `topo.js` (topografie), `kaarten.js` (kaarten, gemaakt van [Natural Earth](https://www.naturalearthdata.com), rechtenvrij), `monsters.js` (tekeningen), `spelletjes.js` en `spellen2.js` (Speelhal), `spel.js` (spel en voortgang).
 
 ## Adressen
