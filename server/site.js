@@ -14,7 +14,7 @@ export default {
     const stem = /^\/stem\/[a-z0-9]+\.mp3$/.test(u.pathname); // voorgelezen zinnen veranderen nooit
     let pad = u.pathname; if (proef) { if (pad.endsWith("/")) pad += "index.html"; else if (!/\.\w+$/.test(pad)) return Response.redirect(u.origin + pad + "/", 301); }
     const duur = stem ? 2592000 : proef ? 60 : 0;
-    const r = await fetch((proef ? PROEF : BRON) + pad + (proef ? "" : u.search), { method: req.method, headers: h, redirect: "manual", ...(duur ? { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": duur, "300-599": 0 } } } : {}) });
+    const r = await fetch((proef ? PROEF : BRON) + pad + (proef ? "" : u.search), { method: req.method, headers: h, redirect: "manual", cf: duur ? { cacheEverything: true, cacheTtlByStatus: { "200-299": duur, "300-599": 0 } } : { cacheTtlByStatus: { "200-599": 0 } } }); // 0: een nieuwe versie is meteen zichtbaar
     const uit = new Headers(); for (const k of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "ETag", "Last-Modified", "Cache-Control"]) { const v = r.headers.get(k); if (v) uit.set(k, v); }
     if (r.headers.get("Content-Encoding")) uit.delete("Content-Length"); // de tekst is hier al uitgepakt
     const l = r.headers.get("Location"); if (l) uit.set("Location", l.replace(/^https?:\/\/samvijverberg-sudo\.github\.io\/rekenmonsters/, THUIS));
