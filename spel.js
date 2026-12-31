@@ -674,7 +674,12 @@ const doe = {
   naam: i => { if (!binnen()) return ouder(); const y = scrollY; overzicht(+i); scrollTo(0, y); const e = document.getElementById("f-naam"); e.focus(); e.setSelectionRange(99, 99); e.onkeydown = x => { if (x.key === "Enter") doe["naam-ok"](i); }; },
   "naam-ok": i => { if (!binnen()) return ouder(); const n = document.getElementById("f-naam").value.trim(), k = db.kids[i], y = scrollY; if (!n) return toast("Vul een naam in"); k.name = n; save(); meld(k); overzicht(); scrollTo(0, y); toast("Naam opgeslagen"); },
   meekijk: async (_, b) => { b.disabled = true; try { const a = await fetch(API + "/gezin", { method: "POST" }), d = await a.json(); if (!a.ok) throw 0; const [f, , s] = d.lees.split("."); db.mee = d.lees; db.kop = f + "." + s; save(); await Promise.all(db.kids.filter(k => k.mon != null).map(meld)); QR = true; overzicht(); naarQr(); } catch (e) { b.disabled = false; toast("Geen verbinding. Probeer het zo opnieuw."); } },
-  filmpje: () => show(`<div class="full">${decor(0)}${terug("start")}<div class="mid"><video class="flm" src="leermonsters.mp4" controls playsinline autoplay></video></div></div>`, GROND[0]),
+  filmpje: () => { // schermvullend; na afloop of na een tik vanzelf terug
+    const vh = innerWidth / innerHeight, hoog = vh > 1 && vh < 1.55; show(`<div class="flm"><video src="leermonsters${hoog ? "-hoog" : ""}.mp4" playsinline webkit-playsinline preload="auto"></video><button class="b" hidden>${ic("speel")}Start</button></div>`, "#2b1b4d");
+    const f = app.querySelector(".flm"), v = f.querySelector("video"), b = f.querySelector("button"), klaar = () => { if (document.contains(v)) { v.pause(); start(); } }, vul = () => { const q = innerWidth / innerHeight / (hoog ? 4 / 3 : 16 / 9); v.style.objectFit = q > .85 && q < 1.18 ? "cover" : "contain"; };
+    const speel = () => { b.hidden = true; const p = v.play(); if (p && p.catch) p.catch(() => { b.hidden = false; }); };
+    vul(); v.onresize = vul; v.onended = v.onerror = klaar; b.onclick = e => { e.stopPropagation(); speel(); }; f.onclick = klaar; speel();
+  },
   qr: () => { QR = !QR; const y = scrollY; overzicht(); scrollTo(0, y); naarQr(); },
   "maker-terug": () => { if (kid.mon == null) { const k = kid; kid = null; nieuw(k); } else { maker.av = null; dex(); } },
   maker: () => { maker.av = null; maker(); }, deel: v => maker(+v),
