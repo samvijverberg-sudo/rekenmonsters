@@ -34,7 +34,7 @@ function schoon(b) { // alleen bekende velden, met grenzen
     id: b.id, name: str(b.name, 20), r: groep(b.r), k: groep(b.k), l: groep(b.l), min: int(b.min), pt: int(b.pt), gevangen: int(b.gevangen, 99),
     mon: Number.isInteger(b.mon) ? int(b.mon, 99) : "av", av: Array.isArray(b.av) ? b.av.slice(0, 7).map(x => int(x, 30)) : null, goud: b.goud ? 1 : 0,
     vk, sec: int(b.sec), wm: heel(b.wm, 1e6) ? b.wm : 0, we: int(b.we, 1e14), b: BONUS.test(b.b) ? b.b : "auto", bn: /^[rklt]$/.test(b.bn) ? b.bn : "",
-    cats, days, log: (Array.isArray(b.log) ? b.log.slice(-30) : []).map(x => ({ t: int(obj(x).t, 1e14), l: str(obj(x).l, 40), g: int(obj(x).g, 99), n: int(obj(x).n, 99) })), t: Date.now()
+    ct: int(b.ct, 1e14), ca: int(b.ca, 1e14), cats, days, log: (Array.isArray(b.log) ? b.log.slice(-30) : []).map(x => ({ t: int(obj(x).t, 1e14), l: str(obj(x).l, 40), g: int(obj(x).g, 99), n: int(obj(x).n, 99) })), t: Date.now()
   };
 }
 
