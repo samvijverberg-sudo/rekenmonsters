@@ -92,10 +92,25 @@ function meld(k) {
   if (!db.kop) return Promise.resolve();
   k.vuil = Date.now(); const nr = k.vuil; save(); const days = {}; Object.keys(k.days).sort().slice(-14).forEach(d => { days[d] = k.days[d]; });
   const vk = {}; vakkenVan(k).forEach(v => { const l = lijst(k, v.id), m = kaart(k, v.id); vk[v.id] = vakWeek(k, v.id).concat(l.filter((_, i) => m[i]).length, l.length); });
-  return api("PUT", "/stand", { vk, sec: k.sec, b: (k.inst || {}).bonus || "auto", bn: bonusVak(k) || "", id: k.id, name: k.name, r: k.r, k: k.k, l: k.l, min: k.min, pt: k.pt, gevangen: gevangen(k), mon: k.mon, av: k.av, goud: k.caught[k.mon] > 1, cats: k.cats, days, log: k.log.slice(-30) })
+  return api("PUT", "/stand", { vk, sec: k.sec, wm: k.wm || 0, we: k.we || 0, b: (k.inst || {}).bonus || "auto", bn: bonusVak(k) || "", id: k.id, name: k.name, r: k.r, k: k.k, l: k.l, min: k.min, pt: k.pt, gevangen: gevangen(k), mon: k.mon, av: k.av, goud: k.caught[k.mon] > 1, cats: k.cats, days, log: k.log.slice(-30) })
     .then(a => { if (a.ok && k.vuil === nr) { k.vuil = 0; save(); } if (a.status === 401) { delete db.kop; delete db.mee; save(); } return a.ok ? a.json() : {}; })
-    .then(d => { const w = d.wens; if (w && w.t > (k.wt || 0)) { k.wt = w.t; zetBonus(k, w.b); save(); if (kid === k && app.querySelector(".trail")) { const y = scrollY; kaartScherm(); scrollTo(0, y); } } }) // de ouder koos op de telefoon een vak.catch(() => { }); // geen internet: later opnieuw
+    .then(d => wensIn(k, d.wens)).catch(() => { }); // geen internet: later opnieuw
 }
+// Wat de ouder op de telefoon koos: een vak met extra tijd (b), en speeltijd erbij of eraf (m: alles opgeteld, dus dubbel verwerken kan niet).
+function wensIn(k, w) {
+  if (!w || kid === k && app.querySelector(".veld")) return; // midden in een spel telt de klok nog: straks
+  const vak = w.b && w.t > (k.wt || 0), tijd = Number.isInteger(w.m) && w.mt > (k.wmt || 0) ? w.m - (w.e === k.we ? k.wm || 0 : 0) : 0; if (w.mt > (k.wmt || 0)) { k.wmt = w.mt; k.wm = w.m; k.we = w.e; }
+  if (vak) { k.wt = w.t; zetBonus(k, w.b); } if (tijd) { const d = vandaag(k), n = Math.max(-k.sec, tijd); k.sec += n; d.hal = (d.hal || 0) - n; k.xm = (k.xm || 0) + n; } if (!vak && !tijd) return; save();
+  if (tijd) meld(k); if (kid !== k && kid || form) return; // iemand anders speelt
+  if (!kid) { if (app.querySelector(".who")) start(); return; }
+  const y = scrollY, extra = k.xm; if (app.querySelector(".trail")) { kaartScherm(); scrollTo(0, y); } else if (app.querySelector('.hal,.res [data-a="extra-vraag"]')) { hal(); scrollTo(0, y); }
+  if (extra) meldTijd();
+}
+function meldTijd() { // pas als het kind zelf kijkt, en niet midden in een level
+  if (!kid || !kid.xm || F || app.querySelector(".veld,.wlk")) return; const n = kid.xm; kid.xm = 0; save(); toast(n > 0 ? "Je krijgt extra speeltijd!" : "Je speeltijd is aangepast."); const e = document.querySelector(".toast"); if (e) e.insertAdjacentHTML("beforeend", ` <b>${n > 0 ? "+" : "−"} ${duur(Math.abs(n))}</b>`); if (n > 0) toon([[523, 0, .1], [659, .1, .1], [784, .2, .25]]);
+}
+const haalWens = () => { if (!db.kop || document.hidden || app.querySelector(".veld")) return; (kid ? [kid] : db.kids).forEach(k => { if (k.mon != null) api("GET", "/wens?id=" + k.id).then(a => a.ok ? a.json() : {}).then(d => wensIn(k, d.wens)).catch(() => { }); }); if (kid) meldTijd(); };
+setInterval(haalWens, 30000); document.addEventListener("visibilitychange", haalWens);
 /* bonusvak: een vak dat blijft liggen geeft 1 minuut extra. Vanzelf, of door de ouder gekozen (inst.bonus: vak of "uit"). */
 const VAKBON = 60, zetBonus = (k, b) => { const s = zorg(k, "inst", {}); if (b === "auto") delete s.bonus; else s.bonus = b; };
 function sindsVan(k) { // hoeveel gewonnen levels geleden elk vak voor het laatst gewonnen is
@@ -629,7 +644,7 @@ const doe = {
     try { const a = await fetch(API + "/koppel", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) }), d = await a.json(); if (!a.ok) { b.disabled = false; return toast(a.status === 429 ? "Even wachten en dan opnieuw" : "Deze code klopt niet of is verlopen"); } db.kop = d.schrijf; save(); await Promise.all(db.kids.filter(k => k.mon != null).map(meld)); overzicht(); toast("Gekoppeld!"); }
     catch (e) { b.disabled = false; toast("Geen verbinding, probeer het straks opnieuw"); }
   },
-  ontkoppel: (_, b) => { if (!b.dataset.z) { b.dataset.z = 1; b.textContent = "Echt ontkoppelen?"; return; } (db.mee ? fetch(API + "/gezin", { method: "DELETE", headers: { Authorization: "Bearer " + db.mee } }) : Promise.all(db.kids.map(k => api("DELETE", "/stand?id=" + k.id)))).catch(() => { }); delete db.kop; delete db.mee; QR = false; save(); overzicht(); },
+  ontkoppel: (_, b) => { if (!b.dataset.z) { b.dataset.z = 1; b.textContent = "Echt ontkoppelen?"; return; } (db.mee ? fetch(API + "/gezin", { method: "DELETE", headers: { Authorization: "Bearer " + db.mee } }) : Promise.all(db.kids.map(k => api("DELETE", "/stand?id=" + k.id)))).catch(() => { }); delete db.kop; delete db.mee; db.kids.forEach(k => { delete k.wm; delete k.we; delete k.wmt; }); QR = false; save(); overzicht(); },
   doel: v => { const [i, id] = v.split("|"), k = db.kids[i]; if (id && !(k.doelZ && k.doel === id)) { k.doel = id; k.doelZ = 1; if (doelOk(k, doelVan(id))) delete k.dl[id]; } else { delete k.doel; delete k.doelZ; } save(); const y = scrollY; kindScherm(+i); scrollTo(0, y); }, kunnen, lastig: i => begin(+i, 1), weer: i => begin(+i),
   hoger: (_, b) => { if (!b.dataset.z) { b.dataset.z = 1; b.querySelector("b").textContent = "Tik nog een keer"; return; } kid[kid.pad] = Math.min(plafond(kid, kid.pad), kid[kid.pad] + 1); save(); meld(kid); confetti(); kaartScherm(); scrollTo(0, 0); },
   niveau: v => { const [id, d] = v.split(":"), s = niv(id); if (!proef(kid)) return; s.nu = Math.max(1, Math.min(NIVMAX, s.nu + +d)); s.p = 0; save(); toon([[d > 0 ? 660 : 440, 0, .08]]); speluitleg(id, true); },
@@ -717,6 +732,6 @@ window.gestart = 1;
 if (db.kids.length === 1 && db.kids[0].mon != null) { kid = db.kids[0]; welkom(); } else start(); // één speler: meteen beginnen
 // Een app op het beginscherm blijft op de achtergrond openstaan. Na een half uur weg, of op een nieuwe dag, begint hij opnieuw: met de nieuwste versie en het welkomstfilmpje.
 let weg = null; document.addEventListener("visibilitychange", () => { if (document.hidden) { weg = { t: Date.now(), d: dag() }; return; } if (weg && (Date.now() - weg.t > 18e5 || weg.d !== dag()) && app.querySelector(".who,.trail")) location.reload(); weg = null; });
-inhalen();
+inhalen(); haalWens();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && /github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => { });
 }

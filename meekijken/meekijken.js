@@ -11,6 +11,15 @@ voeg(sleutels);
 const api = async (m, pad, sl, body) => { const h = sl ? { Authorization: "Bearer " + sl } : {}; if (body) h["Content-Type"] = "application/json"; const a = await fetch(API + pad, { method: m, headers: h, body: body && JSON.stringify(body) }), d = await a.json(); if (!a.ok) { const e = new Error(d.fout); e.status = a.status; throw e; } return d; };
 const KLEUR = { r: "#6a45c9", k: "#e08a00", l: "#1c8a4b", t: "#2378d8" }; // vast per vak, nagerekend op kleurenblindheid
 const bonusKeuze = k => k.wens && k.wens.t > (k.t || 0) ? k.wens.b : k.b || "auto", bonusNu = k => { const b = bonusKeuze(k); return b === "uit" ? "" : b === "auto" ? k.b === "auto" ? k.bn || "" : "" : b; };
+// Speeltijd erbij of eraf. We bewaren het totaal (m) sinds begin e; de iPad verwerkt alleen het verschil. Ook op de telefoon bewaard, want online loopt een minuut achter.
+const WEN = KEY + ".tijd", eigen = (() => { try { return JSON.parse(localStorage.getItem(WEN)) || {}; } catch (e) { return {}; } })(), wacht = {};
+const tijdVan = k => { const o = eigen[k.id], w = k.wens && Number.isInteger(k.wens.m) ? k.wens : null; return o && (!w || o.mt >= w.mt) ? o : w; };
+const klaar = k => k.we ? k.wm || 0 : 0, onderweg = k => { const w = tijdVan(k); return w ? w.m - (k.we === w.e ? klaar(k) : 0) : 0; };
+const mmss = s => s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} sec` : ""}`;
+function speeltijd(k) {
+  const o = onderweg(k), s = Math.max(0, (k.sec || 0) + o), id = esc(k.id);
+  return `<div class="spt"><div><b>${ic("tijd")}${mmss(s)} speeltijd</b><small>${o ? `${o > 0 ? "+" : "−"} ${mmss(Math.abs(o))} is onderweg naar de iPad` : "Zoals het laatst op de iPad stond"}</small></div><div class="pm">${[-5, -1, 1, 5].map(n => `<button data-a="tijd" data-v="${id}|${n}" aria-label="${Math.abs(n)} ${Math.abs(n) === 1 ? "minuut" : "minuten"} ${n < 0 ? "eraf" : "erbij"}" class="${n < 0 ? "min" : ""}" ${n < 0 && s < 1 ? "disabled" : ""}>${n < 0 ? "−" : "+"}${Math.abs(n)}</button>`).join("")}</div></div>`;
+}
 const vakken = k => VAKKEN.filter(v => (k.vk || {})[v.id]).map(v => { const x = k.vk[v.id]; return { v, n: x[0], ok: x[1], sinds: x[2], klaar: x[3], van: x[4] }; });
 const sindsTekst = x => x.sinds === 0 ? "vandaag" : x.sinds === 1 ? "gisteren" : x.sinds < 14 ? `${x.sinds} dagen terug` : x.sinds === 99 ? "even geleden" : "nog nooit";
 function ring(x, bon) { // cirkel: hoeveel levels van deze groep al gehaald zijn
@@ -28,7 +37,7 @@ function advies(k, V) { // één zin, en een knop als er een vak blijft liggen
 }
 function kaartje(k, open) {
   const d = k.days[dag()], V = vakken(k), nu = bonusKeuze(k), zw = Object.entries(k.cats || {}).filter(c => c[1][0] >= 5 && c[1][1] / c[1][0] < .7).map(c => kortCat(c[0])).slice(0, 3), b = bonusNu(k);
-  return `<section class="kd"><div class="kk">${monster(k.mon === "av" ? k.av || [0, 0, 0, 0, 0, 0] : MON[k.mon] ? k.mon : 0, k.goud)}<div><h2>${esc(k.name)}</h2><small>${d && d.n ? `Vandaag ${+d.n} opgaven, ${Math.round(d.ok / d.n * 100)}% goed` : "Vandaag nog niet geoefend"}</small></div></div>
+  return `<section class="kd"><div class="kk">${monster(k.mon === "av" ? k.av || [0, 0, 0, 0, 0, 0] : MON[k.mon] ? k.mon : 0, k.goud)}<div><h2>${esc(k.name)}</h2><small>${d && d.n ? `Vandaag ${+d.n} opgaven, ${Math.round(d.ok / d.n * 100)}% goed` : "Vandaag nog niet geoefend"}</small></div></div>${speeltijd(k)}
 ${V.length ? `<div class="vs">${V.map(x => ring(x, b === x.v.id)).join("")}</div>${verdeling(V)}${advies(k, V)}` : `<p class="kl">De cirkels komen er zodra ${esc(k.name)} weer een level speelt.</p>`}
 <details data-id="${esc(k.id)}" ${open ? "open" : ""}><summary>Meer</summary>${V.length ? `<h3>Stimuleren</h3><p class="kl">Dit vak geeft 1 minuut extra speeltijd per nieuw level.</p><div class="kz">${[["auto", "Vanzelf"], ...V.map(x => [x.v.id, x.v.naam]), ["uit", "Uit"]].map(([x, n]) => `<button data-a="bonus" data-v="${esc(k.id)}|${x}" class="${nu === x ? "on" : ""}">${n}</button>`).join("")}</div>` : ""}${zw.length ? `<h3>Nu lastig</h3><p class="kl">${esc(zw.join(", "))}</p>` : ""}${k.log.length ? `<h3>Laatst gespeeld</h3>${k.log.slice(-4).reverse().map(x => `<div class="log"><span>${esc(x.l)}</span><b>${+x.g} van ${+x.n}</b></div>`).join("")}` : ""}<h3>Alles per onderdeel</h3><div class="rap">${rapport({ cats: k.cats, days: k.days, log: [] })}</div></details></section>`;
 }
@@ -51,7 +60,13 @@ async function haal() {
 const doe = {
   nieuw: async b => { b.disabled = true; try { sleutels = [(await api("POST", "/gezin")).lees]; bewaar(); spelers = []; fout = ""; code = (await api("POST", "/code", sleutels[0])).code; } catch (e) { fout = "Dat lukte niet. Controleer je internet en probeer het opnieuw."; } teken(); },
   code: async b => { b.disabled = true; code = ""; for (const s of sleutels) try { code = (await api("POST", "/code", s)).code; break; } catch (e) { } if (!code) fout = "Een code maken lukte niet. Probeer het zo opnieuw."; teken(); },
-  bonus: async b => { const [id, v] = b.dataset.v.split("|"), k = spelers.find(x => x.id === id); b.disabled = true; try { k.wens = (await api("PUT", "/wens", k.sl, { id, b: v })).wens; fout = ""; toast("Opgeslagen. De iPad neemt het over zodra er weer gespeeld wordt."); } catch (e) { toast("Dat lukte niet. Probeer het zo opnieuw."); } teken(); },
+  bonus: async b => { const [id, v] = b.dataset.v.split("|"), k = spelers.find(x => x.id === id); b.disabled = true; try { k.wens = (await api("PUT", "/wens", k.sl, { id, b: v, ...(t => t ? { m: t.m, e: t.e } : {})(tijdVan(k)) })).wens; fout = ""; toast("Opgeslagen. De iPad neemt het over zodra er weer gespeeld wordt."); } catch (e) { toast("Dat lukte niet. Probeer het zo opnieuw."); } teken(); },
+  tijd: b => { // even wachten met versturen: een paar keer tikken is samen één bericht
+    const [id, n] = b.dataset.v.split("|"), k = spelers.find(x => x.id === id), w = tijdVan(k), s = Math.max(0, (k.sec || 0) + onderweg(k)), d = Math.max(-s, n * 60); if (!d) return;
+    if (!w || k.we && k.we !== w.e && !onderweg(k)) eigen[id] = { m: d, e: Date.now(), mt: Date.now() }; else eigen[id] = { m: w.m + d, e: w.e, mt: Date.now() };
+    const zet = () => { try { localStorage.setItem(WEN, JSON.stringify(eigen)); } catch (e) { } }; zet(); teken(); const vorig = wacht[id] && wacht[id].oud, oud = wacht[id] ? vorig : w; if (wacht[id]) clearTimeout(wacht[id].t);
+    wacht[id] = { oud, t: setTimeout(async () => { delete wacht[id]; const nu = eigen[id]; try { const r = (await api("PUT", "/wens", k.sl, { id, m: nu.m, e: nu.e, b: k.wens && Date.now() - k.wens.t < 18e4 ? k.wens.b : undefined })).wens, kk = spelers.find(x => x.id === id); if (kk) kk.wens = r; if (eigen[id] === nu) eigen[id] = { m: r.m, e: r.e, mt: r.mt }; toast("Verstuurd. Het komt binnen als Leermonsters open staat op de iPad."); } catch (e) { if (eigen[id] === nu) { if (oud) eigen[id] = oud; else delete eigen[id]; } toast("Dat lukte niet. Probeer het zo opnieuw."); } zet(); teken(); }, 1200) };
+  },
   qr: () => { qr = !qr; teken(); },
   kopie: async b => { try { await navigator.clipboard.writeText(location.href); b.textContent = "Gekopieerd"; } catch (e) { b.textContent = "Kopieer de link uit de adresbalk"; } },
   wis: async b => { if (!b.dataset.z) { b.dataset.z = 1; b.textContent = "Echt alles wissen?"; setTimeout(() => { if (document.contains(b)) teken(); }, 4000); return; } const over = []; for (const s of sleutels) try { await api("DELETE", "/gezin", s); } catch (e) { if (e.status !== 401) over.push(s); } sleutels = over; code = ""; spelers = over.length ? spelers : null; fout = over.length ? "Wissen lukte niet. Probeer het opnieuw." : ""; bewaar(); teken(); }
@@ -59,6 +74,6 @@ const doe = {
 function toast(t) { document.querySelectorAll(".toast").forEach(e => e.remove()); const e = document.createElement("div"); e.className = "toast"; e.setAttribute("role", "status"); e.textContent = t; document.body.append(e); setTimeout(() => e.remove(), 3500); }
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b && !b.disabled) doe[b.dataset.a](b); });
 addEventListener("hashchange", () => { const n = lees(location.hash.slice(1)); if (n.some(x => !sleutels.includes(x))) { voeg(n); teken(); haal(); } });
-document.addEventListener("visibilitychange", haal); let tel = 0; setInterval(() => { if (++tel % 10 === 0 || !(spelers && spelers.length)) haal(); }, 30000);
+document.addEventListener("visibilitychange", haal); let tel = 0; setInterval(() => { if (++tel % 10 === 0 || (spelers || []).some(onderweg) || !(spelers && spelers.length)) haal(); }, 30000);
 teken(); haal();
 }

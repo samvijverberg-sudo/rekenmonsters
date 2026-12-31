@@ -6,7 +6,8 @@
 //   PUT    /stand  {...}   met schrijfsleutel          stand van één speler
 //   DELETE /stand?id=      met schrijf- of leessleutel speler weg
 //   GET    /stand          met leessleutel             → { spelers }
-//   PUT    /wens {id, b} met leessleutel            welk vak extra tijd geeft; de iPad krijgt dit terug bij PUT /stand
+//   PUT    /wens {id, b, m, e} met leessleutel      b: welk vak extra tijd geeft; m: speeltijd erbij of eraf in seconden, alles bij elkaar opgeteld vanaf begin e
+//   GET    /wens?id=      met schrijfsleutel         → { wens }       (de iPad haalt hem op; komt ook mee bij PUT /stand)
 //   DELETE /gezin          met leessleutel             alles wissen
 //
 // Sleutels in KV:  f:<gezin> hashes van de sleutels,  c:<code> gezin,  s:<gezin>:<speler> stand,  w:<gezin>:<speler> wens
@@ -19,6 +20,7 @@ const str = (s, n) => typeof s === "string" ? s.replace(/[\u0000-\u001f<>]/g, ""
 const int = (n, max = 1e7) => Number.isFinite(n) ? Math.max(0, Math.min(max, Math.round(n))) : 0;
 const obj = o => o && typeof o === "object" && !Array.isArray(o) ? o : {};
 const BONUS = /^(auto|uit|[rklt])$/;
+const heel = (n, max) => Number.isInteger(n) && Math.abs(n) <= max;
 const ID = /^[a-z0-9]{1,16}$/;
 
 function schoon(b) { // alleen bekende velden, met grenzen
@@ -31,7 +33,7 @@ function schoon(b) { // alleen bekende velden, met grenzen
   return {
     id: b.id, name: str(b.name, 20), r: groep(b.r), k: groep(b.k), l: groep(b.l), min: int(b.min), pt: int(b.pt), gevangen: int(b.gevangen, 99),
     mon: Number.isInteger(b.mon) ? int(b.mon, 99) : "av", av: Array.isArray(b.av) ? b.av.slice(0, 7).map(x => int(x, 30)) : null, goud: b.goud ? 1 : 0,
-    vk, sec: int(b.sec), b: BONUS.test(b.b) ? b.b : "auto", bn: /^[rklt]$/.test(b.bn) ? b.bn : "",
+    vk, sec: int(b.sec), wm: heel(b.wm, 1e6) ? b.wm : 0, we: int(b.we, 1e14), b: BONUS.test(b.b) ? b.b : "auto", bn: /^[rklt]$/.test(b.bn) ? b.bn : "",
     cats, days, log: (Array.isArray(b.log) ? b.log.slice(-30) : []).map(x => ({ t: int(obj(x).t, 1e14), l: str(obj(x).l, 40), g: int(obj(x).g, 99), n: int(obj(x).n, 99) })), t: Date.now()
   };
 }
@@ -71,10 +73,11 @@ export default {
         if (Date.now() - g.t > 30 * 864e5) await kv.put("f:" + f, JSON.stringify({ ...g, t: Date.now() }), { expirationTtl: JAAR });
         return uit({ ok: true, wens: await kv.get(`w:${f}:${d.id}`, "json") });
       }
+      if (pad === "GET /wens" && schrijft) { const id = url.searchParams.get("id") || ""; return ID.test(id) ? uit({ wens: await kv.get(`w:${f}:${id}`, "json") }) : uit({ fout: "ongeldig" }, 400); }
       if (pad === "DELETE /stand") { const id = url.searchParams.get("id") || ""; if (!ID.test(id)) return uit({ fout: "ongeldig" }, 400); await kv.delete(`s:${f}:${id}`); await kv.delete(`w:${f}:${id}`); return uit({ ok: true }); }
       if (!leest) return uit({ fout: "geen toegang" }, 403);
       if (pad === "GET /stand") { const l = (await kv.list({ prefix: `s:${f}:` })).keys, s = await Promise.all(l.map(async k => { const [d, w] = await Promise.all([kv.get(k.name, "json"), kv.get("w" + k.name.slice(1), "json")]); return d && { ...d, wens: w }; })); return uit({ spelers: s.filter(Boolean) }); }
-      if (pad === "PUT /wens") { const b = await lijf(); if (!ID.test(b.id) || !BONUS.test(b.b) || await kv.get(`s:${f}:${b.id}`) === null) return uit({ fout: "ongeldig" }, 400); const w = { b: b.b, t: Date.now() }; await kv.put(`w:${f}:${b.id}`, JSON.stringify(w), { expirationTtl: JAAR }); return uit({ wens: w }); }
+      if (pad === "PUT /wens") { const b = await lijf(), min = heel(b.m, 1e6) && heel(b.e, 1e14); if (!ID.test(b.id) || !(BONUS.test(b.b) || min && b.b === undefined) || await kv.get(`s:${f}:${b.id}`) === null) return uit({ fout: "ongeldig" }, 400); const w = { ...await kv.get(`w:${f}:${b.id}`, "json"), ...(b.b === undefined ? {} : { b: b.b, t: Date.now() }), ...(min ? { m: b.m, e: b.e, mt: Date.now() } : {}) }; await kv.put(`w:${f}:${b.id}`, JSON.stringify(w), { expirationTtl: JAAR }); return uit({ wens: w }); }
       if (pad === "POST /code") { if (!extra || await sha(extra) !== g.schrijf) return uit({ fout: "geen toegang" }, 403); const code = rid(8); await kv.put("c:" + code, `${f}.${extra}`, { expirationTtl: CODE }); return uit({ code }); }
       if (pad === "DELETE /gezin") { for (const k of (await kv.list({ prefix: `s:${f}:` })).keys) { await kv.delete(k.name); await kv.delete("w" + k.name.slice(1)); } await kv.delete("f:" + f); return uit({ ok: true }); }
       return uit({ fout: "onbekend" }, 404);

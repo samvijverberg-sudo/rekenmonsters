@@ -29,8 +29,10 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken,
 
 `meekijken/` laat op een andere telefoon zien wat er geoefend is. Het staat uit tot een iPad gekoppeld wordt.
 
-1. Open `meekijken/` op je telefoon en tik op **Beginnen**. Er ontstaat een geheime link; zet die op je beginscherm.
-2. Vul de koppelcode op elke iPad in bij **Voor ouders**. De code werkt 24 uur.
+1. Tik op de iPad op **Voor ouders** en maak bij **Meekijken op je telefoon** een QR-code.
+2. Scan die met je telefoon en zet de pagina op je beginscherm. Doe dit op elke iPad; alle kinderen komen bij elkaar.
+
+Op de telefoon kun je ook speeltijd erbij geven of eraf halen, en kiezen welk vak extra tijd geeft. De iPad haalt dat elke halve minuut op zolang de app open staat, maar niet midden in een spel.
 
 Na elk level stuurt de iPad voornaam, niveau en resultaten naar een Cloudflare Worker (`server/worker.js`, naam `leermonsters-meekijk`, KV-binding `GEZIN`, rate limits `RL` en `RLNIEUW`). Een iPad kan alleen insturen, niet meelezen. Gegevens verdwijnen met **Alles online wissen**, of vanzelf na 400 dagen zonder gebruik.
 
