@@ -126,7 +126,7 @@ function confetti() { if (rustig.matches || !document.body.animate) return; for 
 function start() {
   kid = null; F = null;
   if (!db.kids.length) return nieuw();
-  show(`<div class="full">${decor(0)}<div class="mid"><h1>Wie speelt er?</h1><div class="who">${db.kids.map((k, i) => `<button data-a="speel" data-v="${i}">${k.mon == null ? `<span class="dark">${monster(0)}</span>` : ik(k)}${esc(k.name)}<small>${duur(k.sec)} Speelhal</small></button>`).join("")}</div><div class="row"><button class="b w s" data-a="nieuw">${ic("nieuw")}Nieuwe speler</button><button class="b w s" data-a="ouder">${ic("grafiek")}Voor ouders</button></div></div></div>`, GROND[0]);
+  show(`<div class="full">${decor(0)}<div class="mid"><h1>Wie speelt er?</h1><div class="who">${db.kids.map((k, i) => `<button data-a="speel" data-v="${i}">${k.mon == null ? `<span class="dark">${monster(0)}</span>` : ik(k)}${esc(k.name)}<small>${duur(k.sec)} Speelhal</small></button>`).join("")}</div><div class="row"><button class="b w s" data-a="nieuw">${ic("nieuw")}Nieuwe speler</button><button class="b w s" data-a="filmpje">${ic("speel")}Filmpje</button><button class="b w s" data-a="ouder">${ic("grafiek")}Voor ouders</button></div></div></div>`, GROND[0]);
 }
 function nieuw(k) { // k: speler die vanaf het monster maken terugkomt om naam of groep te wijzigen
   k = k && k.id ? k : null; form = { groep: k ? k.r : 0, k };
@@ -169,14 +169,14 @@ function vooraf(i) { // één keer per level, tot je het gehaald hebt
   if (i % 6 && l.spel && !kid.hi[l.spel]) { gezien[sleutel] = 1; save(); return begin(i); } // nieuw leerspel: de uitleg is al een scherm, dus geen verhaaltje ervoor
   film = { i, sleutel, w: wereld(i), nr: 0, foe: mon(i), rij: scenes(i, l, wereld(i), !gezien.start) }; film.rij.forEach(x => { if (x.wie === "foe") x.t = `Hoi! Ik ben een monster en ik heet ${MON[film.foe][0]}. ${x.t.replace(/^Ha! /, "")}`; }); scene();
 }
-/* welkomstfilmpje: één keer per dag, ongeveer 10 seconden, met de uitdaging van vandaag */
+/* welkomstfilmpje: één keer per dag (bij uitproberen altijd), ongeveer 10 seconden, met de uitdaging van vandaag */
 function uitdaging(k) { // het vak met extra tijd, en anders het vak dat het langst geleden gewonnen is
   const V = vakkenVan(k).filter(v => { const m = kaart(k, v.id); return lijst(k, v.id).some((_, i) => !m[i]); }), s = sindsVan(k), v = V.sort((a, b) => s[b.id] - s[a.id])[0]; return bonusVak(k) || (v ? v.id : null);
 }
 const eersteVan = vak => { const p = kid.pad; kid.pad = vak; const n = nuLevel(); kid.pad = p; return Math.max(0, n); };
 let wlkBeurt = 0;
 function welkom() {
-  const vak = kid.log.length && (kid.wlk || {}).d !== dag() ? uitdaging(kid) : null; if (!vak) return kaartScherm();
+  if (kid.mon == null) return kaartScherm(); const vak = proef(kid) || (kid.wlk || {}).d !== dag() ? uitdaging(kid) : null; if (!vak) return kaartScherm();
   kid.wlk = { d: dag(), vak }; save();
   const i = eersteVan(vak), w = wereldVan(i, vak), v = vakVan(vak), extra = bonusVak(kid) === vak, beurt = ++wlkBeurt, anders = new Date().getDate() % 2;
   show(`<div class="full vhs wlk">${decor(w)}${terug("kaart", "Overslaan")}<div class="regen" aria-hidden="true">${[8, 22, 37, 51, 66, 80, 92].map((x, j) => `<b style="left:${x}%;animation-delay:${(j * 37 % 100) / 90}s">⭐</b>`).join("")}</div><div class="toneel"><div class="ik praat">${ik(kid)}</div></div><div id="wlk" aria-live="polite"></div></div>`, GROND[w]);
@@ -651,6 +651,7 @@ const doe = {
   naam: i => { if (!binnen()) return ouder(); const y = scrollY; overzicht(+i); scrollTo(0, y); const e = document.getElementById("f-naam"); e.focus(); e.setSelectionRange(99, 99); e.onkeydown = x => { if (x.key === "Enter") doe["naam-ok"](i); }; },
   "naam-ok": i => { if (!binnen()) return ouder(); const n = document.getElementById("f-naam").value.trim(), k = db.kids[i], y = scrollY; if (!n) return toast("Vul een naam in"); k.name = n; save(); meld(k); overzicht(); scrollTo(0, y); toast("Naam opgeslagen"); },
   meekijk: async (_, b) => { b.disabled = true; try { const a = await fetch(API + "/gezin", { method: "POST" }), d = await a.json(); if (!a.ok) throw 0; const [f, , s] = d.lees.split("."); db.mee = d.lees; db.kop = f + "." + s; save(); await Promise.all(db.kids.filter(k => k.mon != null).map(meld)); QR = true; overzicht(); naarQr(); } catch (e) { b.disabled = false; toast("Geen verbinding. Probeer het zo opnieuw."); } },
+  filmpje: () => show(`<div class="full">${decor(0)}${terug("start")}<div class="mid"><video class="flm" src="leermonsters.mp4" controls playsinline autoplay></video></div></div>`, GROND[0]),
   qr: () => { QR = !QR; const y = scrollY; overzicht(); scrollTo(0, y); naarQr(); },
   "maker-terug": () => { if (kid.mon == null) { const k = kid; kid = null; nieuw(k); } else { maker.av = null; dex(); } },
   maker: () => { maker.av = null; maker(); }, deel: v => maker(+v),
@@ -713,7 +714,9 @@ document.addEventListener("keydown", e => {
   document.body.append(t); if (t.scrollHeight !== 1) document.documentElement.classList.add("oud"); t.remove();
 }
 window.gestart = 1;
-if (db.kids.length === 1 && db.kids[0].mon != null) { kid = db.kids[0]; kaartScherm(); } else start(); // één speler: meteen naar de kaart
+if (db.kids.length === 1 && db.kids[0].mon != null) { kid = db.kids[0]; welkom(); } else start(); // één speler: meteen beginnen
+// Een app op het beginscherm blijft op de achtergrond openstaan. Na een half uur weg, of op een nieuwe dag, begint hij opnieuw: met de nieuwste versie en het welkomstfilmpje.
+let weg = null; document.addEventListener("visibilitychange", () => { if (document.hidden) { weg = { t: Date.now(), d: dag() }; return; } if (weg && (Date.now() - weg.t > 18e5 || weg.d !== dag()) && app.querySelector(".who,.trail")) location.reload(); weg = null; });
 inhalen();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && /github\.io$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => { });
 }
