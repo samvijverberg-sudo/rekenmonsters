@@ -25,6 +25,10 @@ Leerspel voor kinderen van groep 3 t/m 8: vang monsters met rekenen, klokkijken,
 - Voor ouders (startscherm, met een code van vier cijfers): per vak wat goed gaat en wat lastig is, vakken en Speelhalspellen aan- en uitzetten, een daggrens voor de Speelhal, een toets klaarzetten, niveau en back-up. De code houdt kinderen buiten; het is geen echte beveiliging.
 - Bestanden: `vragen.js` (rekenen en klok), `lezen.js` (taal), `topo.js` (topografie), `kaarten.js` (kaarten, gemaakt van [Natural Earth](https://www.naturalearthdata.com), rechtenvrij), `monsters.js` (tekeningen), `spelletjes.js` en `spellen2.js` (Speelhal), `spel.js` (spel en voortgang).
 
+## Adressen
+
+De app staat op GitHub Pages en op https://leermonsters.nl. Dat tweede adres is een Cloudflare Worker (`server/site.js`, naam `leermonsters-site`) die de bestanden van GitHub Pages doorgeeft; een push naar `main` werkt dus op beide. Voortgang hoort bij het adres. Met een verhuiscode (Voor ouders, op het oude adres) gaat alles mee; de stand staat dan 24 uur online.
+
 ## Meekijken op de telefoon van een ouder
 
 `meekijken/` laat op een andere telefoon zien wat er geoefend is. Het staat uit tot een iPad gekoppeld wordt.

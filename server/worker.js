@@ -8,10 +8,12 @@
 //   GET    /stand          met leessleutel             → { spelers }
 //   PUT    /wens {id, b, m, e} met leessleutel      b: welk vak extra tijd geeft; m: speeltijd erbij of eraf in seconden, alles bij elkaar opgeteld vanaf begin e
 //   GET    /wens?id=      met schrijfsleutel         → { wens }       (de iPad haalt hem op; komt ook mee bij PUT /stand)
+//   POST   /verhuis {...}  hele stand van een iPad    → { code }     (24 uur bewaard, om naar een ander adres te verhuizen)
+//   POST   /verhuis/haal {code}                      → { db }
 //   DELETE /gezin          met leessleutel             alles wissen
 //
-// Sleutels in KV:  f:<gezin> hashes van de sleutels,  c:<code> gezin,  s:<gezin>:<speler> stand,  w:<gezin>:<speler> wens
-const ORIGINS = ["https://samvijverberg-sudo.github.io", "http://localhost:8123"];
+// Sleutels in KV:  f:<gezin> hashes van de sleutels,  c:<code> gezin,  v:<code> verhuizing,  s:<gezin>:<speler> stand,  w:<gezin>:<speler> wens
+const ORIGINS = ["https://leermonsters.nl", "https://samvijverberg-sudo.github.io", "http://localhost:8123"];
 const JAAR = 400 * 86400, CODE = 86400;
 const AB = "abcdefghjkmnpqrstuvwxyz23456789"; // zonder i, l, o, 0 en 1
 const rid = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => AB[x % 31]).join("");
@@ -46,7 +48,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: kop });
     if (pad === "GET /") return uit({ ok: true, app: "leermonsters-meekijk" });
     const ip = req.headers.get("CF-Connecting-IP") || "?";
-    const mag = await (pad === "POST /gezin" || pad === "POST /koppel" ? env.RLNIEUW : env.RL).limit({ key: ip });
+    const mag = await (/^POST \/(gezin|koppel|verhuis)/.test(pad) ? env.RLNIEUW : env.RL).limit({ key: ip });
     if (!mag.success) return uit({ fout: "te vaak" }, 429);
     const kv = env.GEZIN;
     try {
@@ -61,6 +63,15 @@ export default {
       if (pad === "POST /koppel") {
         const code = str((await lijf()).code, 20).toLowerCase().replace(/[^a-z0-9]/g, ""), s = code.length === 8 && await kv.get("c:" + code);
         return s ? uit({ schrijf: s }) : uit({ fout: "onbekende code" }, 404);
+      }
+      if (pad === "POST /verhuis") {
+        if (!ORIGINS.includes(origin)) return uit({ fout: "niet toegestaan" }, 403);
+        const t = await req.text(), d = t.length <= 1e6 && obj(JSON.parse(t)); if (!d || !Array.isArray(d.kids) || !d.kids.length || d.kids.length > 12) return uit({ fout: "ongeldig" }, 400);
+        const code = rid(8); await kv.put("v:" + code, JSON.stringify(d), { expirationTtl: CODE }); return uit({ code });
+      }
+      if (pad === "POST /verhuis/haal") {
+        const code = str((await lijf()).code, 20).toLowerCase().replace(/[^a-z0-9]/g, ""), d = code.length === 8 && await kv.get("v:" + code, "json");
+        return d ? uit({ db: d }) : uit({ fout: "onbekende code" }, 404);
       }
       const [f, sleutel, extra] = (req.headers.get("Authorization") || "").replace("Bearer ", "").split(".");
       const g = f && sleutel && /^[a-z0-9]{12}$/.test(f) && await kv.get("f:" + f, "json"); if (!g) return uit({ fout: "geen toegang" }, 401);
