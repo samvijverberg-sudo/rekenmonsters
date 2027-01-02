@@ -769,6 +769,9 @@ window.gestart = 1;
 if (db.kids.length === 1 && db.kids[0].mon != null) { naarSpel(db.kids[0]); } else start(); // één speler: meteen beginnen
 // Een app op het beginscherm blijft op de achtergrond openstaan. Na een half uur weg, of op een nieuwe dag, begint hij opnieuw: met de nieuwste versie en het welkomstfilmpje.
 let weg = null; document.addEventListener("visibilitychange", () => { if (document.hidden) { weg = { t: Date.now(), d: dag() }; return; } if (weg && (Date.now() - weg.t > 18e5 || weg.d !== dag()) && app.querySelector(".who,.trail")) location.reload(); weg = null; });
+// Niet inzoomen: met twee vingers of een dubbele tik viel een deel van het spel buiten beeld. Safari luistert niet naar user-scalable, vandaar ook zo.
+["gesturestart", "gesturechange"].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+document.addEventListener("touchmove", e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 inhalen(); haalWens();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http") && /github\.io$|leermonsters\.nl$|^localhost$/.test(location.hostname)) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => { });
 }
