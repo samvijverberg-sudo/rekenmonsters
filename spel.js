@@ -362,13 +362,12 @@ function startEinde() {
 const buit = (win, x = []) => `<div class="buit">${win ? `<span class="tijd">${ic("speelhal")}<b>${win % 60 ? win < 100 ? win + " sec" : duur(win) : win / 60 + " min"}</b></span>` : ""}${x.join("")}</div>`;
 const rijFeest = () => { setTimeout(() => { confetti(); toon([[659, 0, .1], [784, .1, .1], [1047, .2, .1], [1319, .3, .1], [1568, .4, .4]]); }, 800); };
 const NIEUWK = `<p><b>Nieuwe kaart!</b></p>`;
-// Vijf gewonnen levels op een rij zonder tussendoor te spelen: de eerste keer per dag 3 minuten extra, daarna 1 minuut. Een level dat niet lukt telt niet mee, maar breekt de rij ook niet. Elke dag begint opnieuw.
-const RIJ = 5, RIJEERST = 180, RIJLATER = 60, rijBon = k => k.rijd === dag() ? RIJLATER : RIJEERST, reeksNu = k => k.reeks && k.reeks.d === dag() ? k.reeks.n : 0;
-let RIJKREEG = 0; // wat de laatste volle rij opleverde
-function reeksErbij(k) { const n = reeksNu(k) + 1; k.reeks = { d: dag(), n: n >= RIJ ? 0 : n }; if (n >= RIJ) { RIJKREEG = rijBon(k); k.sec += RIJKREEG; k.rijd = dag(); } return n; }
-const rijSec = n => n >= RIJ ? RIJKREEG : rijBon(kid), rijMin = (n, woord) => { const m = rijSec(n) / 60; return m === 1 ? (woord ? "een minuut" : "1 minuut") : (woord ? "drie" : m) + " minuten"; };
+// Vijf gewonnen levels op een rij zonder tussendoor te spelen: altijd 1 minuut extra. Een level dat niet lukt telt niet mee, maar breekt de rij ook niet. Elke dag begint opnieuw.
+const RIJ = 5, RIJKREEG = 60, reeksNu = k => k.reeks && k.reeks.d === dag() ? k.reeks.n : 0;
+function reeksErbij(k) { const n = reeksNu(k) + 1; k.reeks = { d: dag(), n: n >= RIJ ? 0 : n }; if (n >= RIJ) k.sec += RIJKREEG; return n; }
+const rijMin = (n, woord) => woord ? "een minuut" : "1 minuut";
 const reeksZeg = n => n >= RIJ ? ` Vijf levels op een rij! Je krijgt ${rijMin(n, 1)} extra.` : n === 4 ? ` Nog één level, dan krijg je ${rijMin(n, 1)} extra!` : n === 3 ? ` Nog twee levels, dan krijg je ${rijMin(n, 1)} extra!` : "";
-const reeksBalk = n => `<span class="rks${n >= RIJ ? " vol" : ""}" role="img" aria-label="${n} van ${RIJ} levels op een rij, daarna ${rijMin(n)} extra">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "ja" : ""}">${i <= n ? "✓" : ""}</i>`).join("")}<b>${ic("speelhal")}+ ${rijSec(n) / 60} min</b></span>`;
+const reeksBalk = n => `<span class="rks${n >= RIJ ? " vol" : ""}" role="img" aria-label="${n} van ${RIJ} levels op een rij, daarna ${rijMin(n)} extra">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "ja" : ""}">${i <= n ? "✓" : ""}</i>`).join("")}<b>${ic("speelhal")}+ 1 min</b></span>`;
 function einde() {
   if (F.toets) return toetsEinde();
   const f = F; kid.log.push({ t: Date.now(), l: f.i === "arena" ? "Arena" : f.l, g: f.goed, n: f.n }); kid.log = kid.log.slice(-150); save();
